@@ -158,6 +158,10 @@ export const marketContextSnapshots = pgTable('market_context_snapshots', {
     publishedAt: timestamp('published_at'),
     createdBy: varchar('created_by', { length: 255 }),
     symbol: text('symbol'),
+    // Manual editions (admin-authored). Nullable: AI editions leave these empty.
+    title: text('title'),
+    slug: varchar('slug', { length: 120 }),
+    coverImageUrl: text('cover_image_url'),
     seoMeta: jsonb('seo_meta').$type<MarketContextSeoMeta | null>(),
     autoPublished: boolean('auto_published').notNull().default(false),
     seoScore: jsonb('seo_score').$type<MarketContextSeoScore | null>(),

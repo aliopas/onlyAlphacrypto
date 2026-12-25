@@ -53,6 +53,8 @@ import {
     postAirdropOpsEntitySplitHandler,
     getHoldModeHandler,
     setHoldModeHandler,
+    postManualSnapshotHandler,
+    patchManualSnapshotHandler,
 } from '../controllers/admin.controller';
 
 const router = Router();
@@ -171,6 +173,21 @@ router.patch(
 );
 
 // Market Context Snapshots (MC-3)
+// Manual editions — create a draft, edit a draft or a published edition. Publishing stays on
+// the publish endpoint above so there is exactly one publish path.
+router.post(
+    '/market-context/snapshots',
+    marketContextFlagMiddleware,
+    adminAuth,
+    postManualSnapshotHandler
+);
+router.patch(
+    '/market-context/snapshots/:id',
+    marketContextFlagMiddleware,
+    adminAuth,
+    patchManualSnapshotHandler
+);
+
 router.post(
     '/market-context/snapshots/generate',
     marketContextFlagMiddleware,

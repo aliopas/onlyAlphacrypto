@@ -600,8 +600,16 @@ export interface PublicMarketContextPayload {
         snapshotKey: string;
         kind: string;
         weekLabel: string | null;
+        title: string | null;
+        slug: string | null;
+        coverImageUrl: string | null;
         status: 'published';
         sections: Partial<MarketContextSections>;
+        seoMeta: {
+            metaTitle: string;
+            metaDescription: string;
+            seoKeywords: string[];
+        } | null;
         marketDataVersion: string | null;
         generatorVersion: string;
         generatedAt: string | null;
@@ -666,8 +674,12 @@ export async function getLatestPublishedMarketContext(): Promise<PublicMarketCon
             snapshotKey: s.snapshotKey,
             kind: s.kind,
             weekLabel: s.weekLabel,
+            title: s.title ?? null,
+            slug: s.slug ?? null,
+            coverImageUrl: s.coverImageUrl ?? null,
             status: 'published',
             sections,
+            seoMeta: s.seoMeta ?? null,
             marketDataVersion: s.marketDataVersion,
             generatorVersion: s.generatorVersion,
             generatedAt: s.generatedAt ? s.generatedAt.toISOString() : null,

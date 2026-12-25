@@ -34,6 +34,11 @@ export interface PublicSnapshot {
     snapshotKey: string;
     kind: string;
     weekLabel: string | null;
+    /** Manual editions only; AI editions leave these null. */
+    title?: string | null;
+    slug?: string | null;
+    coverImageUrl?: string | null;
+    seoMeta?: PublicCoinSeoMeta | null;
     status: 'published';
     sections: Partial<Record<SectionKey, MarketContextSection>>;
     marketDataVersion: string | null;

@@ -100,15 +100,22 @@ export async function generateMetadata(): Promise<Metadata> {
     const hasPublished = Boolean(data.available && data.snapshot);
 
     const week = data.snapshot?.weekLabel;
-    const title = week
-        ? `Crypto Market Today (${week}): Why Markets Move | OnlyAlpha Market Context`
-        : DEFAULT_TITLE;
-    const description = DEFAULT_DESCRIPTION;
+    // A manual edition carries its own title, description and keywords. AI editions leave
+    // these empty, so they fall back to exactly what the page used before.
+    const manualTitle = data.snapshot?.title?.trim();
+    const title = manualTitle
+        ? `${manualTitle} | OnlyAlpha Market Context`
+        : week
+            ? `Crypto Market Today (${week}): Why Markets Move | OnlyAlpha Market Context`
+            : DEFAULT_TITLE;
+    const description = data.snapshot?.seoMeta?.metaDescription?.trim() || DEFAULT_DESCRIPTION;
+    const manualKeywords = (data.snapshot?.seoMeta?.seoKeywords ?? []).filter((k) => k.trim().length > 0);
+    const coverImage = data.snapshot?.coverImageUrl?.trim() || null;
 
     return {
         title: { absolute: title },
         description,
-        keywords: [
+        keywords: manualKeywords.length > 0 ? manualKeywords : [
             'crypto market today',
             'why is crypto crashing today',
             'crypto market analysis',
@@ -127,20 +134,22 @@ export async function generateMetadata(): Promise<Metadata> {
             url: CANONICAL,
             type: 'article',
             siteName: 'OnlyAlpha',
-            images: [
-                {
-                    url: `${SITE_URL}/opengraph-image.png`,
-                    width: 1200,
-                    height: 630,
-                    alt: 'Crypto Market Context — OnlyAlpha',
-                },
-            ],
+            images: coverImage
+                ? [{ url: coverImage, alt: title }]
+                : [
+                    {
+                        url: `${SITE_URL}/opengraph-image.png`,
+                        width: 1200,
+                        height: 630,
+                        alt: 'Crypto Market Context — OnlyAlpha',
+                    },
+                ],
         },
         twitter: {
             card: 'summary_large_image',
             title,
             description,
-            images: [`${SITE_URL}/opengraph-image.png`],
+            images: [coverImage ?? `${SITE_URL}/opengraph-image.png`],
         },
         alternates: {
             canonical: CANONICAL,

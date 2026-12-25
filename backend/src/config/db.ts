@@ -80,6 +80,23 @@ async function runMigrations(): Promise<void> {
             console.log('✅ Alpha focus migration complete');
         }
 
+        // Manual editions: title / slug / cover_image_url on market_context_snapshots.
+        // Mirrors drizzle/migrations/0006_manual_editions.sql — additive, idempotent, no rewrite.
+        const snapshotTable = await client.query("SELECT to_regclass('public.market_context_snapshots') AS table_name");
+        if (snapshotTable.rows[0]?.table_name) {
+            const manualCols = await client.query(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'market_context_snapshots' AND column_name IN ('title','slug','cover_image_url')"
+            );
+            if (manualCols.rows.length < 3) {
+                console.log('📦 Adding manual edition columns...');
+                await client.query('ALTER TABLE "market_context_snapshots" ADD COLUMN IF NOT EXISTS "title" text');
+                await client.query('ALTER TABLE "market_context_snapshots" ADD COLUMN IF NOT EXISTS "slug" varchar(120)');
+                await client.query('ALTER TABLE "market_context_snapshots" ADD COLUMN IF NOT EXISTS "cover_image_url" text');
+                await client.query('CREATE UNIQUE INDEX IF NOT EXISTS "market_context_snapshots_slug_unique" ON "market_context_snapshots" ("slug") WHERE "slug" IS NOT NULL');
+                console.log('✅ Manual edition columns ready');
+            }
+        }
+
         // Hold mode: system_flags. Mirrors drizzle/migrations/0005_system_flags.sql and is
         // additive and idempotent — one new table plus one seeded row, nothing altered or dropped.
         const systemFlagsCheck = await client.query(

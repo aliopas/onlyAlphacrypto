@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { z } from 'zod';
 import { getShadowStats } from '../services/shadowSignals.service';
 import { logAdminAction } from '../services/adminAudit.service';
 import { pauseSignalGeneration, resumeSignalGeneration } from '../services/signalControl.service';
@@ -13,6 +14,7 @@ import { shadowSignals, signalPerformance, adminAuditLog } from '../models/marke
 import { portfolioCoins, portfolioTransactions, telegramPortfolioPosts } from '../models/scorecard.model';
 import {
     marketNewsItems,
+    marketContextSnapshots,
     marketTelegramChannels,
     type MarketNewsSourceType,
     type MarketNewsTrust,
@@ -2680,6 +2682,243 @@ export async function getMarketContextActivityHandler(
             error instanceof Error ? error.message : String(error)
         );
         res.status(500).json({ error: 'Failed to list market context activity' });
+    }
+}
+
+// ─── Manual market-context editions ─────────────────────────────────────────
+// One content model: a manual edition is an ordinary market_context_snapshots row with
+// createdBy set and autoPublished=false. Publishing stays on the existing publish endpoint,
+// so there is exactly one publish path and the public pages, sitemap and latest-published
+// lookup behave for a manual edition exactly as they do for an AI one.
+
+const WEEKLY_SECTION_KEYS = [
+    'overview',
+    'btcCorrelation',
+    'liquidity',
+    'newsSensitivity',
+    'geopolitics',
+    'thisWeek',
+    'outlook',
+    'faq',
+] as const;
+
+const manualSeoMetaSchema = z.object({
+    metaTitle: z.string().trim().max(70).default(''),
+    metaDescription: z.string().trim().max(200).default(''),
+    seoKeywords: z.array(z.string().trim().min(1).max(60)).max(15).default([]),
+});
+
+const manualSectionSchema = z.object({
+    content: z.string().max(20000),
+    sourceNewsIds: z.array(z.number().int().nonnegative()).max(200).optional(),
+});
+
+const manualSlugSchema = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(120)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug must be lowercase words separated by single hyphens');
+
+const createManualSnapshotSchema = z.object({
+    title: z.string().trim().min(3).max(160),
+    slug: manualSlugSchema.optional(),
+    weekLabel: z.string().trim().max(20).optional(),
+    coverImageUrl: z.string().trim().url().max(1000).optional(),
+    sections: z.record(z.string(), manualSectionSchema).optional(),
+    seoMeta: manualSeoMetaSchema.optional(),
+});
+
+const updateManualSnapshotSchema = createManualSnapshotSchema.partial();
+
+function invalidSectionKeys(sections: Record<string, unknown> | undefined): string[] {
+    if (!sections) return [];
+    const allowed = new Set<string>(WEEKLY_SECTION_KEYS);
+    return Object.keys(sections).filter((key) => !allowed.has(key));
+}
+
+function currentIsoWeekLabel(): string {
+    const now = new Date();
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const day = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    const week = Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+    return `${date.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+function buildSections(
+    input: Record<string, { content: string; sourceNewsIds?: number[] }>,
+    existing?: Record<string, unknown>
+): Record<string, { content: string; updatedAt: string; sourceNewsIds: number[] }> {
+    const now = new Date().toISOString();
+    const merged: Record<string, { content: string; updatedAt: string; sourceNewsIds: number[] }> = {};
+    for (const [key, value] of Object.entries((existing ?? {}) as Record<string, { content?: string; updatedAt?: string; sourceNewsIds?: number[] }>)) {
+        merged[key] = {
+            content: value?.content ?? '',
+            updatedAt: value?.updatedAt ?? now,
+            sourceNewsIds: Array.isArray(value?.sourceNewsIds) ? value.sourceNewsIds : [],
+        };
+    }
+    for (const [key, value] of Object.entries(input)) {
+        merged[key] = {
+            content: value.content,
+            updatedAt: now,
+            sourceNewsIds: value.sourceNewsIds ?? [],
+        };
+    }
+    return merged;
+}
+
+async function slugTaken(slug: string, exceptId?: number): Promise<boolean> {
+    const rows = await db
+        .select({ id: marketContextSnapshots.id })
+        .from(marketContextSnapshots)
+        .where(eq(marketContextSnapshots.slug, slug))
+        .limit(2);
+    return rows.some((row) => row.id !== exceptId);
+}
+
+export async function postManualSnapshotHandler(req: Request, res: Response): Promise<void> {
+    try {
+        const parsed = createManualSnapshotSchema.safeParse(req.body ?? {});
+        if (!parsed.success) {
+            res.status(400).json({
+                error: 'Invalid edition',
+                details: parsed.error.issues.map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`),
+            });
+            return;
+        }
+
+        const badKeys = invalidSectionKeys(parsed.data.sections);
+        if (badKeys.length > 0) {
+            res.status(400).json({ error: `Unknown section keys: ${badKeys.join(', ')}` });
+            return;
+        }
+
+        if (parsed.data.slug && (await slugTaken(parsed.data.slug))) {
+            res.status(409).json({ error: `Slug "${parsed.data.slug}" is already used by another edition` });
+            return;
+        }
+
+        const adminEmail = req.adminEmail ?? 'unknown';
+        const weekLabel = parsed.data.weekLabel || currentIsoWeekLabel();
+        const now = new Date();
+
+        const [created] = await db
+            .insert(marketContextSnapshots)
+            .values({
+                snapshotKey: `manual-weekly-${weekLabel}-${Date.now()}`,
+                kind: 'weekly',
+                weekLabel,
+                title: parsed.data.title,
+                slug: parsed.data.slug ?? null,
+                coverImageUrl: parsed.data.coverImageUrl ?? null,
+                status: 'draft',
+                sections: buildSections(parsed.data.sections ?? {}),
+                seoMeta: parsed.data.seoMeta ?? null,
+                createdBy: adminEmail,
+                autoPublished: false,
+                generatedAt: now,
+                updatedAt: now,
+            })
+            .returning();
+
+        await logAdminAction({
+            adminEmail,
+            action: 'create_manual_market_context',
+            targetTable: 'market_context_snapshots',
+            targetId: String(created.id),
+            newValue: { title: created.title, slug: created.slug, weekLabel: created.weekLabel, status: created.status },
+            ipAddress: getClientIp(req),
+        });
+
+        res.status(201).json({ snapshot: created });
+    } catch (error) {
+        console.error('[AdminMarketContext] Failed to create manual edition:', error instanceof Error ? error.message : String(error));
+        res.status(500).json({ error: 'Failed to create edition' });
+    }
+}
+
+export async function patchManualSnapshotHandler(req: Request, res: Response): Promise<void> {
+    try {
+        const idParam = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+        const snapshotId = parseInt(idParam, 10);
+        if (isNaN(snapshotId)) {
+            res.status(400).json({ error: 'Invalid snapshot ID' });
+            return;
+        }
+
+        const parsed = updateManualSnapshotSchema.safeParse(req.body ?? {});
+        if (!parsed.success) {
+            res.status(400).json({
+                error: 'Invalid edition',
+                details: parsed.error.issues.map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`),
+            });
+            return;
+        }
+
+        const badKeys = invalidSectionKeys(parsed.data.sections);
+        if (badKeys.length > 0) {
+            res.status(400).json({ error: `Unknown section keys: ${badKeys.join(', ')}` });
+            return;
+        }
+
+        const [existing] = await db
+            .select()
+            .from(marketContextSnapshots)
+            .where(eq(marketContextSnapshots.id, snapshotId))
+            .limit(1);
+
+        if (!existing) {
+            res.status(404).json({ error: 'Snapshot not found' });
+            return;
+        }
+        if (existing.status === 'archived') {
+            res.status(400).json({ error: 'Archived editions cannot be edited. Restore it first.' });
+            return;
+        }
+        if (parsed.data.slug && (await slugTaken(parsed.data.slug, snapshotId))) {
+            res.status(409).json({ error: `Slug "${parsed.data.slug}" is already used by another edition` });
+            return;
+        }
+
+        const adminEmail = req.adminEmail ?? 'unknown';
+        const now = new Date();
+        const updates: Record<string, unknown> = { updatedAt: now };
+
+        if (parsed.data.title !== undefined) updates.title = parsed.data.title;
+        if (parsed.data.slug !== undefined) updates.slug = parsed.data.slug;
+        if (parsed.data.weekLabel !== undefined) updates.weekLabel = parsed.data.weekLabel;
+        if (parsed.data.coverImageUrl !== undefined) updates.coverImageUrl = parsed.data.coverImageUrl;
+        if (parsed.data.seoMeta !== undefined) updates.seoMeta = parsed.data.seoMeta;
+        if (parsed.data.sections !== undefined) {
+            updates.sections = buildSections(
+                parsed.data.sections,
+                (existing.sections ?? {}) as Record<string, unknown>
+            );
+        }
+
+        const [updated] = await db
+            .update(marketContextSnapshots)
+            .set(updates)
+            .where(eq(marketContextSnapshots.id, snapshotId))
+            .returning();
+
+        await logAdminAction({
+            adminEmail,
+            action: 'update_manual_market_context',
+            targetTable: 'market_context_snapshots',
+            targetId: String(snapshotId),
+            oldValue: { title: existing.title, slug: existing.slug, status: existing.status },
+            newValue: { title: updated.title, slug: updated.slug, status: updated.status },
+            ipAddress: getClientIp(req),
+        });
+
+        res.json({ snapshot: updated });
+    } catch (error) {
+        console.error('[AdminMarketContext] Failed to update manual edition:', error instanceof Error ? error.message : String(error));
+        res.status(500).json({ error: 'Failed to update edition' });
     }
 }
 
