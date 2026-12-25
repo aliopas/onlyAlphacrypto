@@ -61,3 +61,16 @@ plans/
 # Screenshots (but allow frontend public images)
 *.png
 !frontend/public/**/*.png
+
+# AI and build artifacts (never commit these)
+/rouls.md
+/AI_WORKFLOW_ANALYSIS_AND_RECOMMENDATIONS.md
+/doc.md
+/doc/
+/docs/MIGRATION_STRATEGY.md
+/test-all-sources.js
+/frontend/lint-output.txt
+/frontend/lint.json
+/backend/fix_schema.js
+/backend/src/test-article-generation.ts
+/backend/src/test-airdrop-pipeline.ts
