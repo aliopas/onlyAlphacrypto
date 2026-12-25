@@ -18,6 +18,7 @@ import { logger } from '../utils/logger';
 export const ALWAYS_ON_CRONS: ReadonlySet<string> = new Set([
     'OhlcvSnapshot',      // candle/price data, prices must keep updating
     'PortfolioSnapshot',  // daily portfolio snapshot
+    'PortfolioMonitor',   // P/L, stop loss, TP1/TP2 hits, position additions — his call
     'BufferCleanup',      // housekeeping
     'Monitoring',         // health checks
 ]);

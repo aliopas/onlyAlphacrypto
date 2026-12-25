@@ -27,11 +27,14 @@ async function main(): Promise<void> {
     // ── Policy ────────────────────────────────────────────────────────────────
     check('OhlcvSnapshot keeps running while held', isCronExemptFromHold('OhlcvSnapshot'));
     check('PortfolioSnapshot keeps running while held', isCronExemptFromHold('PortfolioSnapshot'));
+    check('PortfolioMonitor keeps running while held (P/L, SL, TP tracking)', isCronExemptFromHold('PortfolioMonitor'));
     check('BufferCleanup keeps running while held', isCronExemptFromHold('BufferCleanup'));
     check('Monitoring keeps running while held', isCronExemptFromHold('Monitoring'));
     check('AiWorkflow is stopped while held', !isCronExemptFromHold('AiWorkflow'));
     check('AirdropHunter is stopped while held', !isCronExemptFromHold('AirdropHunter'));
     check('TpslMonitor is stopped while held', !isCronExemptFromHold('TpslMonitor'));
+    check('TelegramMonitor is stopped while held', !isCronExemptFromHold('TelegramMonitor'));
+    check('TelegramPortfolioScraper is stopped while held', !isCronExemptFromHold('TelegramPortfolioScraper'));
 
     // ── Gate ──────────────────────────────────────────────────────────────────
     installCronHoldGate(async () => held);
