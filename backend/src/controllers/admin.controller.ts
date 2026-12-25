@@ -812,7 +812,7 @@ export async function closeScoreRecordHandler(req: Request, res: Response): Prom
 export async function pauseSignalGenerationHandler(req: Request, res: Response): Promise<void> {
     try {
         const adminEmail = req.adminEmail;
-        const { ttl } = req.body;
+        const { ttl } = req.body ?? {};
         const ttlSeconds = typeof ttl === 'number' && ttl > 0 ? ttl : 86400;
 
         await pauseSignalGeneration(ttlSeconds);

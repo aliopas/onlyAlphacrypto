@@ -92,7 +92,12 @@ export default function SignalControlPage() {
         setActionMessage(null);
         try {
             const response = await fetchWithAuth('/admin/signals/pause-generation', { method: 'POST' });
-            if (!response.ok) throw new Error('Failed to pause');
+            if (!response.ok) {
+                // Surface what the server actually said: a 404 means the tab's flag is off,
+                // a 500 carries the real reason. A fixed string hides both.
+                const data = await response.json().catch(() => ({} as { error?: string }));
+                throw new Error(data.error || `Failed to pause (HTTP ${response.status})`);
+            }
             setPaused(true);
             setActionMessage('Signal generation paused');
         } catch (err) {
