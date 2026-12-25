@@ -68,10 +68,14 @@ export default function SignalControlPage() {
 
     const fetchPauseStatus = useCallback(async () => {
         try {
-            const response = await fetchWithAuth('/admin/maintenance/status?page=signal_generation');
+            // The pause switch lives in Redis under oa:signal_generation:paused and is
+            // reported by the telemetry endpoint. Reading it from the maintenance flag
+            // (oa:maintenance:signal_generation) showed "Running" even while generation
+            // was paused, because the two switches are unrelated keys.
+            const response = await fetchWithAuth('/admin/telemetry');
             if (response.ok) {
                 const data = await response.json();
-                setPaused(data.inMaintenance);
+                setPaused(data?.health?.signalGenerationPaused === true);
             }
         } catch {
             // ignore
