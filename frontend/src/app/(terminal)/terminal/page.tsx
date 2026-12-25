@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { SITE_URL } from '@/lib/constants';
 import { TerminalPageClient } from '@/features/terminal/components/TerminalPageClient';
 import { terminalApi } from '@/features/terminal/api';
@@ -118,6 +119,20 @@ export default async function TerminalPage() {
             />
             <FaqSchema items={TERMINAL_FAQ} />
             <TerminalSeoContent />
+            {/* Server-rendered coin links: without these the coin terminals are reachable
+                only through the sitemap, because the switcher below is client-side. */}
+            <nav aria-label="Coin terminals" className="shrink-0 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-[#777]">
+                <span className="text-[#555] uppercase tracking-[0.16em]">Terminals:</span>
+                {TRACKED_COINS.map((coin) => (
+                    <Link
+                        key={coin}
+                        href={`/terminal/${coin.toLowerCase()}`}
+                        className="hover:text-[var(--color-primary)] hover:underline"
+                    >
+                        {coin}
+                    </Link>
+                ))}
+            </nav>
             <div className="flex-1 min-h-0 flex flex-col">
                 <TerminalPageClient initialNews={news} radarSignals={radarSignals} />
             </div>

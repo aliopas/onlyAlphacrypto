@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { SITE_URL } from '@/lib/constants';
+import { TRACKED_COINS } from '@/config/coins';
 import { homeApi } from '@/features/home/api';
 import { AlphaFocusCard } from '@/features/home/components/AlphaFocusCard';
 import { RadarGrid } from '@/features/home/components/RadarGrid';
@@ -95,6 +97,22 @@ export default async function HomePage() {
       <h1 className="text-lg md:text-xl font-semibold text-white tracking-tight">
         OnlyAlpha — live crypto market intelligence
       </h1>
+      {/* Server-rendered entry points into the coin terminals (the grid below is client-side). */}
+      <nav aria-label="Tracked assets" className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-[#777]">
+        <span className="text-[#555] uppercase tracking-[0.16em]">Tracked:</span>
+        {TRACKED_COINS.slice(0, 6).map((coin) => (
+          <Link
+            key={coin}
+            href={`/terminal/${coin.toLowerCase()}`}
+            className="hover:text-[var(--color-primary)] hover:underline"
+          >
+            {coin}
+          </Link>
+        ))}
+        <Link href="/terminal" className="text-[var(--color-primary)] hover:underline">
+          all {TRACKED_COINS.length} →
+        </Link>
+      </nav>
       <div className="flex flex-col lg:flex-row gap-4">
       {/* Left — 70% */}
       <div className="w-full lg:w-[70%] flex flex-col gap-4">
