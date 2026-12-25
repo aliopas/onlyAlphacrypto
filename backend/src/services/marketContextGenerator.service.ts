@@ -375,6 +375,8 @@ export async function listMarketContextSnapshots(options?: {
         snapshotKey: string;
         kind: string;
         weekLabel: string | null;
+        title: string | null;
+        slug: string | null;
         status: string;
         symbol: string | null;
         newsIds: number[];
@@ -431,6 +433,8 @@ export async function listMarketContextSnapshots(options?: {
             snapshotKey: marketContextSnapshots.snapshotKey,
             kind: marketContextSnapshots.kind,
             weekLabel: marketContextSnapshots.weekLabel,
+            title: marketContextSnapshots.title,
+            slug: marketContextSnapshots.slug,
             status: marketContextSnapshots.status,
             symbol: marketContextSnapshots.symbol,
             sections: marketContextSnapshots.sections,
@@ -468,6 +472,8 @@ export async function listMarketContextSnapshots(options?: {
                 snapshotKey: r.snapshotKey,
                 kind: r.kind,
                 weekLabel: r.weekLabel,
+                title: r.title ?? null,
+                slug: r.slug ?? null,
                 status: r.status,
                 symbol: r.symbol ?? null,
                 newsIds: Array.isArray(r.newsIds) ? r.newsIds : [],

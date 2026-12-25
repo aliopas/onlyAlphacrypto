@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAdminAuth } from '../hooks/useAdminAuth';
+import { ManualEditionEditor } from './ManualEditionEditor';
 import { TRACKED_COINS } from '@/config/coins';
 
 type NewsTrust = 'pending' | 'trusted' | 'rejected';
@@ -117,7 +118,7 @@ function seoBandEmoji(band: string | null | undefined): string {
 
 export default function MarketContextAdminPage() {
     const { fetchWithAuth } = useAdminAuth();
-    const [tab, setTab] = useState<'news' | 'channels' | 'snapshots' | 'coins' | 'activity'>(
+    const [tab, setTab] = useState<'news' | 'channels' | 'snapshots' | 'coins' | 'activity' | 'write'>(
         'news'
     );
 
@@ -624,6 +625,7 @@ export default function MarketContextAdminPage() {
             <div className="flex gap-2 mb-6 flex-wrap">
                 {(
                     [
+                        ['write', 'Write edition'],
                         ['news', 'Review Queue / News'],
                         ['channels', 'Telegram channels'],
                         ['snapshots', 'Snapshots'],
@@ -656,6 +658,8 @@ export default function MarketContextAdminPage() {
                     {error}
                 </div>
             )}
+
+            {tab === 'write' && <ManualEditionEditor />}
 
             {tab === 'news' && (
                 <>
