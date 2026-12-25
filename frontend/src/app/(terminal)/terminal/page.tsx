@@ -8,7 +8,6 @@ import { RadarSignal } from '@/features/home/types';
 import { FaqSchema, FaqItem } from '@/components/seo/FaqSchema';
 import { SEO_CONTENT_ENABLED } from '@/lib/env';
 import { TRACKED_COINS } from '@/config/coins';
-import { TerminalRelatedReading } from '@/features/market-context/components/TerminalRelatedReading';
 
 export const revalidate = 60;
 
@@ -119,7 +118,6 @@ export default async function TerminalPage() {
             />
             <FaqSchema items={TERMINAL_FAQ} />
             <TerminalSeoContent />
-            <TerminalRelatedReading />
             <div className="flex-1 min-h-0 flex flex-col">
                 <TerminalPageClient initialNews={news} radarSignals={radarSignals} />
             </div>
