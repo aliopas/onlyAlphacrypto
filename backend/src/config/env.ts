@@ -3,6 +3,26 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+// ─── Boolean flags ───────────────────────────────────────────────────────────
+// One parser for every on/off switch. `z.coerce.boolean()` applies Boolean(), so the
+// string "false" (and "0", "off", "no") parses as true, which makes a flag impossible to
+// turn off from a .env file. `z.boolean()` on its own rejects the string "false" and
+// crashes boot. This accepts the usual spellings and rejects anything else, so every flag
+// parses the same way.
+const TRUE_VALUES = new Set(['true', '1', 'yes', 'y', 'on']);
+const FALSE_VALUES = new Set(['false', '0', 'no', 'n', 'off']);
+
+const booleanFlag = (defaultValue: boolean) =>
+    z.preprocess((value) => {
+        if (value === undefined || value === null || value === '') return undefined;
+        if (typeof value === 'boolean') return value;
+        if (typeof value === 'number') return value !== 0;
+        const normalized = String(value).trim().toLowerCase();
+        if (TRUE_VALUES.has(normalized)) return true;
+        if (FALSE_VALUES.has(normalized)) return false;
+        return value;
+    }, z.boolean().default(defaultValue));
+
 const envSchema = z.object({
     // Server
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -96,60 +116,60 @@ const envSchema = z.object({
     BINNS_API_KEY: z.string().min(10, 'BINNS_API_KEY is required'),
 
     // Level Intelligence Cron
-    LEVEL_INTELLIGENCE_ENABLED: z.coerce.boolean().default(false),
+    LEVEL_INTELLIGENCE_ENABLED: booleanFlag(false),
     LEVEL_INTELLIGENCE_MAX_COINS: z.coerce.number().default(8),
     LEVEL_INTELLIGENCE_TIMEFRAMES: z.string().default('1h,4h,1d,1w'),
 
     // Scenario Tracker
-    SCENARIO_TRACKER_ENABLED: z.coerce.boolean().default(false),
+    SCENARIO_TRACKER_ENABLED: booleanFlag(false),
 
     // Event Impact Engine
-    EVENT_IMPACT_ENGINE_ENABLED: z.coerce.boolean().default(false),
-    EVENT_IMPACT_PERSISTENCE_ENABLED: z.coerce.boolean().default(false),
-    EVENT_IMPACT_BACKFILL_ENABLED: z.coerce.boolean().default(false),
-    EVENT_IMPACT_BACKFILL_DRY_RUN: z.coerce.boolean().default(true),
-    EVENT_IMPACT_SYNC_ENABLED: z.coerce.boolean().default(false),
-    EVENT_IMPACT_OUTCOME_CHECKER_ENABLED: z.coerce.boolean().default(false),
-    EVENT_IMPACT_STATS_IN_PROMPTS_ENABLED: z.coerce.boolean().default(false),
+    EVENT_IMPACT_ENGINE_ENABLED: booleanFlag(false),
+    EVENT_IMPACT_PERSISTENCE_ENABLED: booleanFlag(false),
+    EVENT_IMPACT_BACKFILL_ENABLED: booleanFlag(false),
+    EVENT_IMPACT_BACKFILL_DRY_RUN: booleanFlag(true),
+    EVENT_IMPACT_SYNC_ENABLED: booleanFlag(false),
+    EVENT_IMPACT_OUTCOME_CHECKER_ENABLED: booleanFlag(false),
+    EVENT_IMPACT_STATS_IN_PROMPTS_ENABLED: booleanFlag(false),
 
     // v2.Phase 0 — Market Filter
-    MARKET_FILTER_ENABLED: z.coerce.boolean().default(false),
+    MARKET_FILTER_ENABLED: booleanFlag(false),
 
     // v2.Phase 0.1 — OHLCV Data Infrastructure
-    OHLCV_SNAPSHOT_ENABLED: z.coerce.boolean().default(false),
-    BACKFILL_OHLCV_ENABLED: z.coerce.boolean().default(false),
+    OHLCV_SNAPSHOT_ENABLED: booleanFlag(false),
+    BACKFILL_OHLCV_ENABLED: booleanFlag(false),
 
     // v2.Phase 2 — Market Regime Detection
-    MARKET_REGIME_ENABLED: z.coerce.boolean().default(false),
+    MARKET_REGIME_ENABLED: booleanFlag(false),
 
     // v2.Phase 1.5 — Backtesting Framework
-    BACKTEST_TECHNICAL_ENABLED: z.coerce.boolean().default(false),
+    BACKTEST_TECHNICAL_ENABLED: booleanFlag(false),
 
     // v2.Phase 0.5 — Shadow Mode
-    SHADOW_MODE_ENABLED: z.coerce.boolean().default(false),
+    SHADOW_MODE_ENABLED: booleanFlag(false),
 
     // v2.Phase 3 — Signal Classification
-    SIGNAL_CLASSIFICATION_ENABLED: z.coerce.boolean().default(false),
+    SIGNAL_CLASSIFICATION_ENABLED: booleanFlag(false),
 
     // v2.Phase 4 — TP/SL V2
-    TPSL_V2_ENABLED: z.coerce.boolean().default(false),
+    TPSL_V2_ENABLED: booleanFlag(false),
 
     // v2.Phase 5 — Signal Lifecycle
-    SIGNAL_LIFECYCLE_ENABLED: z.coerce.boolean().default(false),
+    SIGNAL_LIFECYCLE_ENABLED: booleanFlag(false),
 
     // v2.Phase 7.1 — Daily Trend
-    DAILY_TREND_ENABLED: z.coerce.boolean().default(false),
+    DAILY_TREND_ENABLED: booleanFlag(false),
 
     // v2.Phase B — Multi-Timeframe Context Engine
-    MTF_CONTEXT_ENABLED: z.coerce.boolean().default(false),
+    MTF_CONTEXT_ENABLED: booleanFlag(false),
 
     // v2.Phase C — Intelligent Signal Lifecycle Engine V2
-    LIFECYCLE_V2_ENABLED: z.coerce.boolean().default(false),
+    LIFECYCLE_V2_ENABLED: booleanFlag(false),
 
     // Scorecard — Educational Portfolio Simulation
-    SCORECARD_SCRAPER_ENABLED: z.coerce.boolean().default(false),
-    SCORECARD_MONITOR_ENABLED: z.coerce.boolean().default(false),
-    SCORECARD_SNAPSHOT_ENABLED: z.coerce.boolean().default(false),
+    SCORECARD_SCRAPER_ENABLED: booleanFlag(false),
+    SCORECARD_MONITOR_ENABLED: booleanFlag(false),
+    SCORECARD_SNAPSHOT_ENABLED: booleanFlag(false),
     SCORECARD_TELEGRAM_CHANNEL: z.string().default(''),
     SCORECARD_MAX_COINS: z.coerce.number().default(30),
     SCORECARD_MAX_DRAWDOWN_PERCENT: z.coerce.number().default(30),
@@ -178,33 +198,34 @@ const envSchema = z.object({
 
     // Admin Authentication
     ADMIN_EMAIL: z.string().email().default('admin@onlyalpha.io'),
-    ADMIN_PASSWORD: z.string().min(12).default('change_me_in_prod'),
-    ADMIN_SESSION_SECRET: z.string().length(32).default('00000000000000000000000000000000'),
+    // No defaults: production must set both explicitly (see the production check below).
+    ADMIN_PASSWORD: z.string().min(12).optional(),
+    ADMIN_SESSION_SECRET: z.string().length(32).optional(),
 
     // Admin Command Center
-    ADMIN_COMMAND_CENTER_ENABLED: z.coerce.boolean().default(false),
-    ADMIN_SIGNAL_OPS_ENABLED: z.coerce.boolean().default(false),
+    ADMIN_COMMAND_CENTER_ENABLED: booleanFlag(false),
+    ADMIN_SIGNAL_OPS_ENABLED: booleanFlag(false),
 
     // Market Context (DEC-040) — news data layer; all default off
-    MARKET_CONTEXT_ENABLED: z.coerce.boolean().default(false),
-    MARKET_CONTEXT_INGEST_ENABLED: z.coerce.boolean().default(false),
+    MARKET_CONTEXT_ENABLED: booleanFlag(false),
+    MARKET_CONTEXT_INGEST_ENABLED: booleanFlag(false),
     MARKET_CONTEXT_TELEGRAM_POLL_LIMIT: z.coerce.number().default(50),
     // DEC-043 hub: auto-trust + semantic dedup + severity timeout
     MARKET_CONTEXT_SEMANTIC_DEDUP_THRESHOLD: z.coerce.number().default(0.88),
     MARKET_CONTEXT_AUTO_TRUST_MINOR_MIN_SCORE: z.coerce.number().default(60),
     MARKET_CONTEXT_AUTO_TRUST_MAJOR_MIN_SCORE: z.coerce.number().default(70),
     MARKET_CONTEXT_SEVERITY3_TIMEOUT_HOURS: z.coerce.number().default(6),
-    MARKET_CONTEXT_AUTO_TRUST_ENABLED: z.coerce.boolean().default(true),
-    MARKET_CONTEXT_FULL_AUTO_COIN_ENABLED: z.coerce.boolean().default(true),
+    MARKET_CONTEXT_AUTO_TRUST_ENABLED: booleanFlag(true),
+    MARKET_CONTEXT_FULL_AUTO_COIN_ENABLED: booleanFlag(true),
 
     // Airdrop Intelligence (DEC-041) — schema/flags only in AD-0; all default off
-    AIRDROP_INTELLIGENCE_ENABLED: z.coerce.boolean().default(false),
-    AIRDROP_INTELLIGENCE_INGEST_ENABLED: z.coerce.boolean().default(false),
+    AIRDROP_INTELLIGENCE_ENABLED: booleanFlag(false),
+    AIRDROP_INTELLIGENCE_INGEST_ENABLED: booleanFlag(false),
     // DEC-042 AR-4: lazy AI research blurb on seoEligible detail only (default off)
-    AIRDROP_RESEARCH_BLURB_ENABLED: z.coerce.boolean().default(false),
+    AIRDROP_RESEARCH_BLURB_ENABLED: booleanFlag(false),
 
     // Monitoring Cron
-    MONITORING_CRON_ENABLED: z.boolean().default(false),
+    MONITORING_CRON_ENABLED: booleanFlag(false),
 
     // Embeddings (pgvector semantic dedup)
     EMBEDDING_PROVIDER: z.enum(['openrouter', 'ollama']).default('openrouter'),
@@ -216,11 +237,11 @@ const envSchema = z.object({
     // Master on/off switches for each of the 5 independent flows. Default true so existing
     // deployments keep all flows running. Set FLOW_<NAME>_ENABLED=false to disable an entire
     // flow (its crons won't start, regardless of their sub-feature flags below).
-    FLOW_NEWS_ENABLED: z.coerce.boolean().default(true),
-    FLOW_SIGNALS_ENABLED: z.coerce.boolean().default(true),
-    FLOW_MARKET_ENABLED: z.coerce.boolean().default(true),
-    FLOW_PORTFOLIO_ENABLED: z.coerce.boolean().default(true),
-    FLOW_AIRDROP_ENABLED: z.coerce.boolean().default(true),
+    FLOW_NEWS_ENABLED: booleanFlag(true),
+    FLOW_SIGNALS_ENABLED: booleanFlag(true),
+    FLOW_MARKET_ENABLED: booleanFlag(true),
+    FLOW_PORTFOLIO_ENABLED: booleanFlag(true),
+    FLOW_AIRDROP_ENABLED: booleanFlag(true),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -233,5 +254,55 @@ if (!parsed.success) {
     process.exit(1);
 }
 
-export const env = parsed.data;
+const parsedEnv = parsed.data;
+
+// Admin credentials: the development fallbacks exist only outside production. In production
+// both must be set explicitly and the old placeholder values are rejected, so a misconfigured
+// deploy fails at boot instead of serving the admin panel with a known password and a known
+// session-signing key.
+const DEV_ADMIN_PASSWORD = 'dev-only-admin-password';
+const DEV_ADMIN_SESSION_SECRET = 'dev-only-session-secret-00000000';
+const PLACEHOLDER_ADMIN_PASSWORDS = new Set([
+    'change_me_in_prod',
+    'changeme',
+    'change-me',
+    'password',
+    'admin',
+    'admin1234567890',
+]);
+const ALL_ZERO_SESSION_SECRET = '0'.repeat(32);
+
+if (DEV_ADMIN_SESSION_SECRET.length !== 32) {
+    throw new Error('DEV_ADMIN_SESSION_SECRET must be exactly 32 characters');
+}
+
+if (parsedEnv.NODE_ENV === 'production') {
+    const problems: string[] = [];
+
+    if (!parsedEnv.ADMIN_PASSWORD) {
+        problems.push('ADMIN_PASSWORD: required in production (there is no default)');
+    } else if (PLACEHOLDER_ADMIN_PASSWORDS.has(parsedEnv.ADMIN_PASSWORD.toLowerCase())) {
+        problems.push('ADMIN_PASSWORD: placeholder value is not allowed in production');
+    }
+
+    if (!parsedEnv.ADMIN_SESSION_SECRET) {
+        problems.push('ADMIN_SESSION_SECRET: required in production (there is no default)');
+    } else if (parsedEnv.ADMIN_SESSION_SECRET === ALL_ZERO_SESSION_SECRET) {
+        problems.push('ADMIN_SESSION_SECRET: the all-zero placeholder is not allowed in production');
+    }
+
+    if (problems.length > 0) {
+        console.error('❌ Invalid admin configuration for production:');
+        problems.forEach((problem) => console.error(`  ${problem}`));
+        process.exit(1);
+    }
+} else if (!parsedEnv.ADMIN_PASSWORD || !parsedEnv.ADMIN_SESSION_SECRET) {
+    console.warn('⚠️ ADMIN_PASSWORD/ADMIN_SESSION_SECRET not set — using development-only defaults. Never ship these to production.');
+}
+
+export const env = {
+    ...parsedEnv,
+    ADMIN_PASSWORD: parsedEnv.ADMIN_PASSWORD ?? DEV_ADMIN_PASSWORD,
+    ADMIN_SESSION_SECRET: parsedEnv.ADMIN_SESSION_SECRET ?? DEV_ADMIN_SESSION_SECRET,
+};
 export type Env = typeof env;
