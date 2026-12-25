@@ -1,6 +1,5 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
-import { execSync } from 'child_process';
 import path from 'path';
 import * as schema from '../models/index';
 import { env } from './env';
@@ -44,26 +43,6 @@ async function ensurePgvectorExtension(): Promise<void> {
         console.warn('⚠️ Could not create pgvector extension:', err instanceof Error ? err.message : String(err));
     } finally {
         client.release();
-    }
-}
-
-async function pushSchema(): Promise<void> {
-    try {
-        console.log('📦 Syncing database schema...');
-        const output = execSync('node ./node_modules/drizzle-kit/bin.cjs push --force', {
-            cwd: process.cwd(),
-            timeout: 120000,
-            stdio: 'pipe',
-            env: { ...process.env, DATABASE_URL: env.DATABASE_URL },
-        });
-        if (output.toString().trim()) {
-            console.log(output.toString().trim());
-        }
-        console.log('✅ Database schema synced');
-    } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        console.error('❌ Schema sync failed:', msg);
-        throw new Error(`Schema push failed: ${msg}`);
     }
 }
 
@@ -773,10 +752,20 @@ async function runMigrations(): Promise<void> {
     }
 }
 
+/**
+ * Boot-time database setup.
+ *
+ * Schema changes are NOT applied here. They are an explicit deploy step:
+ *
+ *     npm run db:migrate     # drizzle-kit migrate, applies ./drizzle/migrations
+ *
+ * Booting used to shell out to `drizzle-kit push --force`, which diffs the live database
+ * against the models and can alter or drop columns without review, on every restart, with
+ * the app's own credentials. Keep it out of the boot path.
+ */
 export async function initDb(): Promise<void> {
     await ensurePgvectorExtension();
     await runMigrations();
-    await pushSchema();
     await registerPgvector();
 }
 
