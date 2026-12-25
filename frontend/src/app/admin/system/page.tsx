@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAdminAuth } from '../hooks/useAdminAuth';
+import { HoldModePanel } from '../components/HoldModePanel';
 
 interface TelemetryData {
     timestamp: string;
@@ -107,6 +108,8 @@ export default function SystemPage() {
     return (
         <div>
             <h1 className="text-2xl font-bold mb-6">System</h1>
+
+            <HoldModePanel />
 
             {toggleMessage && (
                 <div className="mb-4 p-3 bg-blue-900/20 border border-blue-900/50 rounded text-blue-400">{toggleMessage}</div>
