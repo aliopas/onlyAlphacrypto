@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { apiClient } from '@/features/shared/api/client';
 import { SITE_URL } from '@/lib/constants';
 import { TRACKED_COINS } from '@/config/coins';
-import { sanitizeForJsonLd } from '@/lib/json-ld';
+import { toJsonLdScript } from '@/lib/json-ld';
 import { FaqSchema, type FaqItem } from '@/components/seo/FaqSchema';
 import {
     ReadingMeasure,
@@ -158,6 +158,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
 }
 
+/**
+ * A stored meta title is capped at 60 characters by the generator, which can leave a
+ * half-written word at the end. Cut back to the last whole word instead of publishing
+ * a headline that stops mid-word.
+ */
+function cleanHeadline(value: string): string {
+    const text = value.trim();
+    if (text.length < 58) return text;
+    const lastSpace = text.lastIndexOf(' ');
+    return lastSpace > 20 ? text.slice(0, lastSpace).trim() : text;
+}
+
 function buildArticleJsonLd(
     snapshot: PublicCoinSnapshot,
     symbol: string,
@@ -176,10 +188,11 @@ function buildArticleJsonLd(
     return {
         '@context': 'https://schema.org',
         '@type': 'Article',
-        headline: sanitizeForJsonLd(
-            snapshot.seoMeta?.metaTitle || `${symbol} price analysis`
-        ),
-        description: sanitizeForJsonLd(description),
+        // Literal text, not HTML entities: toJsonLdScript escapes the only character
+        // that matters ("<") after stringify, so a crawler reads the real string.
+        headline: cleanHeadline(snapshot.seoMeta?.metaTitle || `${symbol} price analysis`),
+        description,
+        image: `${SITE_URL}/opengraph-image.png`,
         datePublished,
         dateModified,
         author: { '@type': 'Organization', name: 'OnlyAlpha', url: SITE_URL },
@@ -289,7 +302,7 @@ export default async function CoinBlogPage({ params }: PageProps) {
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{
-                    __html: JSON.stringify(buildArticleJsonLd(snapshot, symbol, canonical)),
+                    __html: toJsonLdScript(buildArticleJsonLd(snapshot, symbol, canonical)),
                 }}
             />
             <script

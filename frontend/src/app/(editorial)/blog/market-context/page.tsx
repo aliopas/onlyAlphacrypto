@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { apiClient } from '@/features/shared/api/client';
 import { SITE_URL } from '@/lib/constants';
-import { sanitizeForJsonLd } from '@/lib/json-ld';
+import { toJsonLdScript } from '@/lib/json-ld';
 import { FaqSchema, type FaqItem } from '@/components/seo/FaqSchema';
 import {
     ReadingMeasure,
@@ -167,12 +167,13 @@ function buildArticleJsonLd(snapshot: PublicSnapshot): Record<string, unknown> {
     return {
         '@context': 'https://schema.org',
         '@type': 'Article',
-        headline: sanitizeForJsonLd(
-            snapshot.weekLabel
+        headline:
+            snapshot.title?.trim() ||
+            (snapshot.weekLabel
                 ? `Crypto market today — Market Context ${snapshot.weekLabel}`
-                : 'Crypto market today — Market Context'
-        ),
-        description: sanitizeForJsonLd(description || DEFAULT_DESCRIPTION),
+                : 'Crypto market today — Market Context'),
+        image: snapshot.coverImageUrl || `${SITE_URL}/opengraph-image.png`,
+        description: description || DEFAULT_DESCRIPTION,
         datePublished,
         dateModified,
         author: {
@@ -294,7 +295,7 @@ export default async function MarketContextPublicPage() {
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{
-                    __html: JSON.stringify(buildArticleJsonLd(snapshot)),
+                    __html: toJsonLdScript(buildArticleJsonLd(snapshot)),
                 }}
             />
             <script

@@ -1,4 +1,10 @@
 import type { MetadataRoute } from 'next';
+
+/**
+ * lastModified is only ever a real content date. Where no date exists it is omitted,
+ * because Next re-runs this file on every build and a fabricated `new Date()` would
+ * claim every URL changed on every deploy.
+ */
 import { airdropApi } from '@/features/airdrop/api';
 import { terminalApi } from '@/features/terminal/api';
 import { AirdropProject } from '@/features/airdrop/types';
@@ -8,61 +14,51 @@ import { TRACKED_COINS } from '@/config/coins';
 const STATIC_PAGES: MetadataRoute.Sitemap = [
     {
         url: SITE_URL,
-        lastModified: new Date(),
         changeFrequency: 'daily',
         priority: 1,
     },
     {
         url: `${SITE_URL}/terminal`,
-        lastModified: new Date(),
         changeFrequency: 'hourly',
         priority: 0.9,
     },
     {
         url: `${SITE_URL}/scorecard`,
-        lastModified: new Date(),
         changeFrequency: 'daily',
         priority: 0.7,
     },
     {
         url: `${SITE_URL}/airdrops`,
-        lastModified: new Date(),
         changeFrequency: 'hourly',
         priority: 0.8,
     },
     {
         url: `${SITE_URL}/archive`,
-        lastModified: new Date(),
         changeFrequency: 'daily',
         priority: 0.7,
     },
     {
         url: `${SITE_URL}/privacy`,
-        lastModified: new Date(),
         changeFrequency: 'monthly',
         priority: 0.3,
     },
     {
         url: `${SITE_URL}/terms`,
-        lastModified: new Date(),
         changeFrequency: 'monthly',
         priority: 0.3,
     },
     {
         url: `${SITE_URL}/disclaimer`,
-        lastModified: new Date(),
         changeFrequency: 'monthly',
         priority: 0.4,
     },
     {
         url: `${SITE_URL}/about`,
-        lastModified: new Date(),
         changeFrequency: 'monthly',
         priority: 0.4,
     },
     {
         url: `${SITE_URL}/contact`,
-        lastModified: new Date(),
         changeFrequency: 'monthly',
         priority: 0.3,
     },
@@ -84,13 +80,11 @@ async function buildArticleCoinPages(): Promise<MetadataRoute.Sitemap> {
     return Array.from(coinSet).flatMap((coin) => [
         {
             url: `${SITE_URL}/terminal/${coin.toLowerCase()}`,
-            lastModified: new Date(),
             changeFrequency: 'hourly' as const,
             priority: 0.85,
         },
         {
             url: `${SITE_URL}/terminal/${coin.toLowerCase()}/alpha`,
-            lastModified: new Date(),
             changeFrequency: 'daily' as const,
             priority: 0.8,
         },
@@ -107,7 +101,6 @@ async function buildAirdropPages(): Promise<MetadataRoute.Sitemap> {
 
     const farmPages = projects.map((p) => ({
         url: `${SITE_URL}/airdrops/${p.id}`,
-        lastModified: new Date(),
         changeFrequency: 'daily' as const,
         priority: 0.6,
     }));
@@ -116,7 +109,6 @@ async function buildAirdropPages(): Promise<MetadataRoute.Sitemap> {
     const researchHub: MetadataRoute.Sitemap = [
         {
             url: `${SITE_URL}/airdrops/research`,
-            lastModified: new Date(),
             changeFrequency: 'daily',
             priority: 0.7,
         },
@@ -131,7 +123,7 @@ async function buildAirdropPages(): Promise<MetadataRoute.Sitemap> {
 
     const researchPages = researchSlugs.map((s) => ({
         url: `${SITE_URL}/airdrops/research/${s.slug}`,
-        lastModified: s.updatedAt ? new Date(s.updatedAt) : new Date(),
+        lastModified: s.updatedAt ? new Date(s.updatedAt) : undefined,
         changeFrequency: 'weekly' as const,
         priority: 0.55,
     }));
@@ -144,7 +136,6 @@ async function buildMarketContextPage(): Promise<MetadataRoute.Sitemap> {
     const entries: MetadataRoute.Sitemap = [
         {
             url: `${SITE_URL}/blog`,
-            lastModified: new Date(),
             changeFrequency: 'daily' as const,
             priority: 0.9,
         },
@@ -160,9 +151,11 @@ async function buildMarketContextPage(): Promise<MetadataRoute.Sitemap> {
                 snapshot?: { publishedAt?: string | null } | null;
             };
             if (data.available && data.snapshot) {
+                // A real content date or nothing: a lastmod that moves on every deploy
+                // teaches crawlers to ignore the field entirely.
                 const lastMod = data.snapshot.publishedAt
                     ? new Date(data.snapshot.publishedAt)
-                    : new Date();
+                    : undefined;
                 entries.push({
                     url: `${SITE_URL}/blog/market-context`,
                     lastModified: lastMod,
