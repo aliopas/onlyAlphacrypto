@@ -92,6 +92,9 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
       />
       <div className="flex flex-col gap-4">
+      <h1 className="text-lg md:text-xl font-semibold text-white tracking-tight">
+        OnlyAlpha — live crypto market intelligence
+      </h1>
       <div className="flex flex-col lg:flex-row gap-4">
       {/* Left — 70% */}
       <div className="w-full lg:w-[70%] flex flex-col gap-4">

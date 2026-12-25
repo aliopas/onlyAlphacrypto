@@ -12,7 +12,7 @@ import { TRACKED_COINS } from '@/config/coins';
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-    title: 'Terminal — Live Crypto AI Analysis Dashboard | OnlyAlpha',
+    title: 'Terminal — Live Crypto AI Analysis Dashboard',
     description:
         'Real-time AI-powered crypto analysis dashboard for Bitcoin, Ethereum, Solana, and 8 more assets. Live market intelligence, regime detection, and algorithmic signals.',
     keywords: [
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     ],
     robots: { index: true, follow: true },
     openGraph: {
-        title: 'Terminal — Live Crypto AI Analysis Dashboard | OnlyAlpha',
+        title: 'Terminal — Live Crypto AI Analysis Dashboard',
         description:
             'Real-time AI-powered analysis dashboard for Bitcoin, Ethereum, Solana, and top cryptocurrencies.',
         url: `${SITE_URL}/terminal`,
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Terminal — Live Crypto AI Analysis Dashboard | OnlyAlpha',
+        title: 'Terminal — Live Crypto AI Analysis Dashboard',
         description:
             'Real-time AI-powered analysis dashboard for Bitcoin, Ethereum, Solana, and top cryptocurrencies.',
         images: [`${SITE_URL}/opengraph-image.png`],

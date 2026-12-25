@@ -25,13 +25,13 @@ export async function generateMetadata({
 
     if (!detail) {
         return {
-            title: 'Research Not Found | OnlyAlpha',
+            title: 'Research Not Found',
             robots: { index: false, follow: false },
         };
     }
 
     const isUnderReview = detail.tier === 'under_review';
-    const title = `${detail.name} Airdrop — Not Recommended Research | OnlyAlpha`;
+    const title = `${detail.name} Airdrop — Not Recommended Research`;
     const fromBlurb =
         detail.researchBlurb && detail.researchBlurb.trim().length > 40
             ? detail.researchBlurb.trim()
@@ -44,7 +44,7 @@ export async function generateMetadata({
 
     return {
         title: isUnderReview
-            ? `${detail.name} Airdrop — Under Review | OnlyAlpha`
+            ? `${detail.name} Airdrop — Under Review`
             : title,
         description: description.slice(0, 160),
         openGraph: {

@@ -220,9 +220,9 @@ export function AlphaStream({ newsId, radarSignal }: Props) {
 
             {/* Headline */}
             <div className="flex items-start justify-between gap-4 mb-8">
-                <h1 className="text-3xl xl:text-4xl font-semibold text-white leading-tight">
+                <h2 className="text-3xl xl:text-4xl font-semibold text-white leading-tight">
                     {displayHeadline}
-                </h1>
+                </h2>
                 {displayCoin && (
                     <button
                         onClick={scrollToDeepDive}

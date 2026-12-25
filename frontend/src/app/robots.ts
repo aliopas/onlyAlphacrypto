@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
             {
                 userAgent: '*',
                 allow: '/',
-                disallow: ['/auth', '/settings', '/api'],
+                disallow: ['/auth', '/settings', '/api', '/admin'],
             },
             {
                 userAgent: 'GPTBot',
