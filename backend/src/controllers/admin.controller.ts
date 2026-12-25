@@ -4,6 +4,8 @@ import { logAdminAction } from '../services/adminAudit.service';
 import { pauseSignalGeneration, resumeSignalGeneration } from '../services/signalControl.service';
 import { isPageInMaintenance, setMaintenanceMode, clearMaintenanceMode, getAllMaintenanceFlags } from '../services/maintenance.service';
 import { collectSystemTelemetry } from '../services/telemetry.service';
+import { AUTOMATION_HOLD_KEY, getHoldState, setHoldState } from '../services/holdMode.service';
+import { ALWAYS_ON_CRONS } from '../crons/holdGate';
 import { getPriceWithFallback } from '../services/priceService';
 import { deleteCache } from '../config/redis';
 import { db } from '../config/db';
@@ -1096,6 +1098,53 @@ export async function getTelemetryHandler(req: Request, res: Response): Promise<
         res.json(telemetry);
     } catch (error) {
         res.status(500).json({ error: 'Failed to collect telemetry' });
+    }
+}
+
+/**
+ * Hold mode — read the automation switch.
+ */
+export async function getHoldModeHandler(req: Request, res: Response): Promise<void> {
+    try {
+        const state = await getHoldState(true);
+        res.json({
+            hold: state,
+            alwaysOnCrons: Array.from(ALWAYS_ON_CRONS),
+            note: 'Everything else stops while held. Schedules stay registered; the flag is checked per tick.',
+        });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to read hold state' });
+    }
+}
+
+/**
+ * Hold mode — flip the automation switch. Body: { held: boolean, reason?: string }.
+ */
+export async function setHoldModeHandler(req: Request, res: Response): Promise<void> {
+    try {
+        const body = (req.body ?? {}) as { held?: unknown; reason?: unknown };
+        if (typeof body.held !== 'boolean') {
+            res.status(400).json({ error: 'held must be true or false' });
+            return;
+        }
+        const reason = typeof body.reason === 'string' && body.reason.trim() ? body.reason.trim() : null;
+        const adminEmail = req.adminEmail ?? 'unknown';
+
+        const state = await setHoldState({ held: body.held, updatedBy: adminEmail, reason });
+
+        await logAdminAction({
+            adminEmail,
+            action: body.held ? 'automation_hold_on' : 'automation_hold_off',
+            targetTable: 'system_flags',
+            targetId: AUTOMATION_HOLD_KEY,
+            newValue: { held: body.held, reason },
+            ipAddress: getClientIp(req),
+        });
+
+        res.json({ hold: state });
+    } catch (error) {
+        const msg = error instanceof Error ? error.message : 'Failed to set hold state';
+        res.status(500).json({ error: msg });
     }
 }
 

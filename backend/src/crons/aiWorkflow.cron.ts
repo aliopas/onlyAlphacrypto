@@ -41,6 +41,7 @@ import { detectMarketRegime, getRegimeEffects } from '../services/marketRegime.s
 import { eq, gte, and, desc, sql, isNotNull, ne, or, isNull } from 'drizzle-orm';
 import { deleteCache, deleteCachePattern, redis } from '../config/redis';
 import { isSignalGenerationPaused } from '../services/signalControl.service';
+import { isAutomationHeld } from '../services/holdMode.service';
 
 async function markBufferItemConsumed(bufferId: number): Promise<void> {
     // NOTE: Must set BOTH `consumedAt` (read by aiWorkflow/telemetry to find unprocessed rows)
@@ -208,6 +209,12 @@ const WORKFLOW_TIMEOUT_MS = 10 * 60 * 1000;
 export async function runAiWorkflow(): Promise<void> {
     if (isAiWorkflowRunning) {
         console.log('⏳ [AI Workflow] Already running. Skipping this cycle.');
+        return;
+    }
+    // Hold mode: return before the Redis mutex is taken. Taking it first and bailing after
+    // would leave the lock sitting for its full 15-minute TTL on every held tick.
+    if (await isAutomationHeld()) {
+        console.log('⏸️ [AI Workflow] Automation hold is on. Skipping before lock.');
         return;
     }
     isAiWorkflowRunning = true;

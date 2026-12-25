@@ -46,6 +46,7 @@ import { runScorecardInvestmentModeRepair } from './scripts/repair-scorecard-inv
 import { wireFullAutoCoinHandler } from './services/coinBlogGenerator.service';
 import { logger } from './utils/logger';
 import { startCrons } from './crons/registry';
+import { getHoldState } from './services/holdMode.service';
 import { logFlowStatus } from './config/flows';
 
 const app = express();
@@ -96,16 +97,27 @@ async function bootstrap(): Promise<void> {
 
         await runRadarCleanup();
         
-        // Auto-repair any incomplete master articles on boot (only runs once via DB flag)
-        await runArticleRepair();
-
-        // Model Portfolio investment mode data repair (once via migration_flags)
+        // Model Portfolio investment mode data repair (once via migration_flags) — data only, no AI.
         await runScorecardInvestmentModeRepair();
 
-        // Auto-repair poor/missing meta tags on boot (only runs once via DB flag v3)
-        runMetaTagRepair().catch(err =>
-            logger.error('[Server] runMetaTagRepair failed (non-blocking): %s', err instanceof Error ? err.message : String(err))
-        );
+        // Hold mode: both repairs below call the AI providers. While automation is held they must
+        // not run, or every restart would quietly spend money and generate content.
+        const bootHold = await getHoldState(true);
+        if (bootHold.held) {
+            logger.warn(
+                '[Server] Automation hold is ON — skipping runArticleRepair and runMetaTagRepair. Held since %s by %s.',
+                bootHold.updatedAt ?? 'unknown',
+                bootHold.updatedBy ?? 'unknown'
+            );
+        } else {
+            // Auto-repair any incomplete master articles on boot (only runs once via DB flag)
+            await runArticleRepair();
+
+            // Auto-repair poor/missing meta tags on boot (only runs once via DB flag v3)
+            runMetaTagRepair().catch(err =>
+                logger.error('[Server] runMetaTagRepair failed (non-blocking): %s', err instanceof Error ? err.message : String(err))
+            );
+        }
 
         const PORT = parseInt(env.PORT, 10);
 

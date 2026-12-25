@@ -1,6 +1,8 @@
 import type { FlowId } from '../config/flows';
 import { FLOWS } from '../config/flows';
 import { logger } from '../utils/logger';
+import { isAutomationHeld } from '../services/holdMode.service';
+import { installCronHoldGate, setCurrentCronName } from './holdGate';
 
 /**
  * Cron registration metadata. Each cron declares:
@@ -29,6 +31,10 @@ export interface CronRegistration {
  * Returns the number of crons actually started.
  */
 export function startCrons(registrations: CronRegistration[], staggerMs = 5000): number {
+    // Hold mode is enforced here and nowhere else: the gate wraps cron.schedule before any
+    // module registers a task, so every cron below is covered and the flag is checked per tick.
+    installCronHoldGate(isAutomationHeld);
+
     let started = 0;
     let skipped = 0;
 
@@ -49,6 +55,9 @@ export function startCrons(registrations: CronRegistration[], staggerMs = 5000):
                 return;
             }
             try {
+                // Tell the hold gate which registration is being started, so the per-tick
+                // check can apply the always-on list by name.
+                setCurrentCronName(reg.name);
                 reg.start();
                 logger.info('[CronRegistry] Started %s [flow=%s]', reg.name, reg.flow);
                 started++;

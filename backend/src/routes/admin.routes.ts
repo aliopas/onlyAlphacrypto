@@ -51,6 +51,8 @@ import {
     postAirdropOpsEntityAliasHandler,
     postAirdropOpsEntityMergeHandler,
     postAirdropOpsEntitySplitHandler,
+    getHoldModeHandler,
+    setHoldModeHandler,
 } from '../controllers/admin.controller';
 
 const router = Router();
@@ -294,5 +296,12 @@ router.post(
     adminAuth,
     postAirdropOpsEntitySplitHandler
 );
+
+// Hold mode — the runtime switch that stops content generation, signals and airdrops.
+// Deliberately NOT behind a feature flag: the switch that stops everything must never be
+// the thing that is switched off. Admin auth is the gate.
+router.get('/hold', adminAuth, getHoldModeHandler);
+router.patch('/hold', adminAuth, setHoldModeHandler);
+router.post('/hold', adminAuth, setHoldModeHandler);
 
 export default router;

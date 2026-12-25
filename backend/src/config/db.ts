@@ -80,6 +80,29 @@ async function runMigrations(): Promise<void> {
             console.log('✅ Alpha focus migration complete');
         }
 
+        // Hold mode: system_flags. Mirrors drizzle/migrations/0005_system_flags.sql and is
+        // additive and idempotent — one new table plus one seeded row, nothing altered or dropped.
+        const systemFlagsCheck = await client.query(
+            "SELECT to_regclass('public.system_flags') AS table_name"
+        );
+
+        if (!systemFlagsCheck.rows[0]?.table_name) {
+            console.log('📦 Creating system_flags table (hold mode)...');
+            await client.query(`
+                CREATE TABLE IF NOT EXISTS "system_flags" (
+                    "key" varchar(64) PRIMARY KEY NOT NULL,
+                    "enabled" boolean DEFAULT false NOT NULL,
+                    "reason" text,
+                    "updated_by" varchar(255),
+                    "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+                )
+            `);
+            await client.query(
+                `INSERT INTO "system_flags" ("key", "enabled") VALUES ('automation_hold', false) ON CONFLICT ("key") DO NOTHING`
+            );
+            console.log('✅ system_flags ready');
+        }
+
         const tpslCheck = await client.query(
             "SELECT column_name FROM information_schema.columns WHERE table_name = 'signal_performance' AND column_name = 'stop_loss_price'"
         );
