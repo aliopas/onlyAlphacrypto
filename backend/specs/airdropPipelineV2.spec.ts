@@ -17,9 +17,6 @@ import {
     searchWeb,
     enrichAirdropContext,
 } from '../src/services/zhipuWebSearch.service';
-import {
-    extractProjectNameFromSearchResult,
-} from '../src/crons/airdropDiscovery.cron';
 
 // ─── Mocks ──────────────────────────────────────────────────────────────
 
@@ -557,40 +554,6 @@ describe('enrichAirdropContext', () => {
 
         const result = await enrichAirdropContext('Test', shortContent);
         expect(result).toBe(shortContent);
-    });
-});
-
-// ─── Z.ai Discovery Tests ──────────────────────────────────────────────
-
-describe('extractProjectNameFromSearchResult', () => {
-    it('should extract project name from airdrop announcement', () => {
-        const content = 'LayerZero airdrop snapshot confirmed for June 2026';
-        const name = extractProjectNameFromSearchResult(content);
-        expect(name).toBe('LayerZero');
-    });
-
-    it('should extract project name from claim announcement', () => {
-        const content = 'Scroll token airdrop claim is now live for eligible users';
-        const name = extractProjectNameFromSearchResult(content);
-        expect(name).toBe('Scroll');
-    });
-
-    it('should extract from "by" pattern', () => {
-        const content = 'Airdrop claim by Arbitrum Foundation for early users';
-        const name = extractProjectNameFromSearchResult(content);
-        expect(name).toBe('Arbitrum');
-    });
-
-    it('should return null for content without project names', () => {
-        const content = 'The market is going up today with big gains';
-        const name = extractProjectNameFromSearchResult(content);
-        expect(name).toBeNull();
-    });
-
-    it('should return null for single-char matches', () => {
-        const content = 'X airdrop announced today';
-        const name = extractProjectNameFromSearchResult(content);
-        expect(name).toBeNull();
     });
 });
 

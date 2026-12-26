@@ -10,11 +10,11 @@ describe('Terminal Engine Cron', () => {
         expect(typeof startTerminalEngineCron).toBe('function');
     });
 
-    it('should register a cron job to run every 5 minutes', () => {
+    it('should register a cron job to run every 10 minutes', () => {
         startTerminalEngineCron();
         
         expect(cron.schedule).toHaveBeenCalledWith(
-            '*/5 * * * *',
+            '*/10 * * * *',
             expect.any(Function)
         );
     });
