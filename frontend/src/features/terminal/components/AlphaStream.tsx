@@ -25,6 +25,29 @@ const SECTION_LABELS: Record<SectionName, string> = {
     'BOTTOM LINE': 'Data Synthesis',
 };
 
+/**
+ * A radar signal has no headline field, only its signal text. Use the first
+ * sentence as the title and keep the remainder as the body, instead of printing
+ * the same hardcoded label over every signal.
+ */
+function splitSignalHeadline(text: string): { headline: string; rest: string } {
+    const trimmed = text.trim();
+    if (!trimmed) return { headline: '', rest: '' };
+
+    const sentence = trimmed.match(/^([\s\S]{0,160}?[.!?])(\s+[\s\S]*)$/);
+    if (sentence) {
+        return { headline: sentence[1].trim(), rest: sentence[2].trim() };
+    }
+    if (trimmed.length <= 160) {
+        return { headline: trimmed, rest: '' };
+    }
+
+    const cut = trimmed.slice(0, 157);
+    const lastSpace = cut.lastIndexOf(' ');
+    const head = (lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trimEnd();
+    return { headline: `${head}...`, rest: trimmed.slice(head.length).trim() };
+}
+
 function parseArticleSections(summary: string): Array<{ key: SectionName; label: string; content: string }> {
     const sections: Array<{ key: SectionName; label: string; content: string }> = [];
 
@@ -131,7 +154,7 @@ export function AlphaStream({ newsId, radarSignal }: Props) {
                         </svg>
                     </div>
                     <h2 className="text-xl font-medium text-white mb-2">Alpha Stream Standby</h2>
-                    <p className="text-[#888] font-mono text-sm">Select an event from the timeline to initiate deep analysis.</p>
+                    <p className="text-[#888] font-mono text-sm">Pick an item on the left to read it.</p>
                 </div>
             </div>
         );
@@ -152,7 +175,10 @@ export function AlphaStream({ newsId, radarSignal }: Props) {
     const displayCoin = radarSignal ? radarSignal.coin : article?.coin;
     const displaySentiment = radarSignal ? radarSignal.sentiment : article?.sentiment;
     const displayDate = radarSignal ? radarSignal.createdAt : article?.createdAt;
-    const displayHeadline = radarSignal ? "Verified Alpha Catalyst" : article?.headline;
+    const signalParts = radarSignal?.signal
+        ? splitSignalHeadline(radarSignal.signal)
+        : { headline: '', rest: '' };
+    const displayHeadline = radarSignal ? signalParts.headline : article?.headline;
     const displayBody = radarSignal ? radarSignal.signal : article?.summary;
     const isRadarType = !!radarSignal;
     const sections = !isRadarType && article?.summary ? parseArticleSections(article.summary) : [];
@@ -289,14 +315,14 @@ export function AlphaStream({ newsId, radarSignal }: Props) {
                         </div>
                     ) : (
                         <div className="relative z-10">
-                            {isRadarType && radarSignal?.signal && (
+                            {isRadarType && signalParts.rest && (
                                 <div className="mb-4">
                                     <div className="flex items-center gap-3 mb-3">
                                         <span className="material-symbols-outlined text-amber-500 text-[18px]">radar</span>
                                         <span className="text-xs font-mono tracking-widest text-amber-500 uppercase">Market Intelligence</span>
                                     </div>
                                     <p className="text-white leading-relaxed text-[15px] font-medium">
-                                        {radarSignal.signal}
+                                        {signalParts.rest}
                                     </p>
                                 </div>
                             )}
@@ -325,11 +351,15 @@ export function AlphaStream({ newsId, radarSignal }: Props) {
                 </Suspense>
             )}
 
-            {/* System Status Footer */}
+            {/* Item footer: the real timestamp, not an invented verification claim. */}
             <div className="mt-12 flex items-center justify-between pt-6 border-t border-[#222]">
                 <div className="flex items-center gap-3">
-                    <span className={`w-2 h-2 rounded-full animate-pulse ${isRadarType ? 'bg-amber-500' : 'bg-emerald-500'}`} />
-                    <span className="text-xs font-mono text-[#555] uppercase tracking-widest">Data Integrity: Verified</span>
+                    <span className={`w-2 h-2 rounded-full ${isRadarType ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+                    <span className="text-xs font-mono text-[#555] uppercase tracking-widest">
+                        {displayDate
+                            ? `${isRadarType ? 'Detected' : 'Published'} ${new Date(displayDate).toLocaleString()}`
+                            : 'Timestamp unavailable'}
+                    </span>
                 </div>
                 <div className="flex items-center gap-4">
                     {displayCoin && (
@@ -341,9 +371,6 @@ export function AlphaStream({ newsId, radarSignal }: Props) {
                             Deep Dive
                         </button>
                     )}
-                    <div className="text-xs font-mono text-[#555]">
-                        {radarSignal ? radarSignal.id : article?.id}-SEQ-HASH
-                    </div>
                 </div>
             </div>
 
