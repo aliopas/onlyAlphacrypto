@@ -10,6 +10,11 @@ interface Props {
     articleType?: 'WIRE' | 'RADAR';
 }
 
+// The assistant was switched off in code: the maintenance overlay used to be
+// unconditional, so the panel showed a permanent "offline" card plus a fake message
+// list in a third of the screen. Default off, and one env var turns it back on.
+const CHAT_ENABLED = process.env.NEXT_PUBLIC_TERMINAL_CHAT_ENABLED === 'true';
+
 export function TerminalChat({ coin, articleId, articleType }: Props) {
     const { messages, streaming, mode, setMode, guestCount, isGuestLocked, isLoggedIn, send } = useTerminalChat({ coin, articleId, articleType });
     const [input, setInput] = useState('');
@@ -22,6 +27,23 @@ export function TerminalChat({ coin, articleId, articleType }: Props) {
         send(input);
         setInput('');
     };
+
+    if (!CHAT_ENABLED) {
+        return (
+            <aside className="w-full h-full flex flex-col border border-[#333] bg-[#0A0A0A] relative overflow-hidden">
+                <TerminalChart coin={coin} />
+                <div className="p-4 border-t border-[#333] bg-[#0A0A0A]">
+                    <div className="flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 bg-[#ef4444] rounded-full inline-block" />
+                        <span className="text-[10px] font-mono uppercase tracking-widest text-[#555]">AI chat offline</span>
+                    </div>
+                    <p className="text-[11px] text-[#666] leading-relaxed mt-2">
+                        The assistant is turned off for now. Price and chart data above stay live.
+                    </p>
+                </div>
+            </aside>
+        );
+    }
 
     return (
         <aside className="w-full h-full flex flex-col border border-[#333] bg-[#0A0A0A] relative overflow-hidden">
@@ -51,9 +73,9 @@ export function TerminalChat({ coin, articleId, articleType }: Props) {
                 </button>
             </div>
 
-            {/* Chat Content — disabled overlay */}
+            {/* Chat content */}
             <div className="flex-1 flex flex-col overflow-hidden relative">
-                <div className="flex-1 p-5 space-y-6 overflow-y-auto opacity-30 pointer-events-none select-none">
+                <div className="flex-1 p-5 space-y-6 overflow-y-auto">
                     {messages.map((msg, i) => (
                         msg.role === 'ai' ? (
                             <div key={i} className="flex gap-4">
@@ -81,34 +103,32 @@ export function TerminalChat({ coin, articleId, articleType }: Props) {
                     ))}
                     <div ref={endRef} />
                 </div>
-
-                {/* Disabled Overlay */}
-                <div className="absolute inset-0 z-30 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
-                    <span className="material-symbols-outlined text-[48px] text-[#888] mb-4">lock</span>
-                    <h3 className="text-white text-[14px] font-bold mb-2">AI Chat Temporarily Offline</h3>
-                    <p className="text-[#888] text-[12px] max-w-[260px] leading-relaxed">Our AI engine is undergoing maintenance. Chat will be back shortly. Thank you for your patience.</p>
-                </div>
             </div>
 
-            {/* Input — disabled */}
-            <div className="p-4 border-t border-[#333] bg-[#0A0A0A] opacity-30 pointer-events-none">
+            {/* Input */}
+            <div className="p-4 border-t border-[#333] bg-[#0A0A0A]">
                 <div className="relative">
                     <input
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
-                        className="w-full bg-black border border-[#333] px-4 py-3 text-[13px] text-white placeholder-[#555] focus:outline-none focus:border-[#555] cursor-not-allowed"
-                        placeholder="Chat temporarily disabled..."
+                        onKeyDown={(e) => { if (e.key === 'Enter') handleSend(); }}
+                        className="w-full bg-black border border-[#333] px-4 py-3 text-[13px] text-white placeholder-[#555] focus:outline-none focus:border-[#555]"
+                        placeholder={isGuestLocked ? 'Sign in to keep chatting...' : `Ask about ${coin}...`}
                         type="text"
-                        disabled
+                        disabled={isGuestLocked}
                     />
                 </div>
                 <div className="flex justify-between items-center mt-3">
                     <span className="text-[9px] font-mono text-[#555] uppercase tracking-tighter">
-                        Model: OFFLINE
+                        {streaming ? 'Model: thinking' : `Model: ${mode === 'context' ? 'asset context' : 'macro'}`}
                     </span>
-                    <span className="text-[9px] font-mono flex items-center gap-1 text-[#ef4444]">
-                        <span className="w-1.5 h-1.5 bg-[#ef4444] rounded-full inline-block" /> MAINTENANCE
-                    </span>
+                    <button
+                        onClick={handleSend}
+                        disabled={!input.trim() || streaming || isGuestLocked}
+                        className="text-[9px] font-mono uppercase tracking-widest text-[#10b981] disabled:text-[#444]"
+                    >
+                        Send
+                    </button>
                 </div>
             </div>
         </aside>
