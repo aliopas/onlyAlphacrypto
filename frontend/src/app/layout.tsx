@@ -39,6 +39,13 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
+  // /feed.xml already existed but nothing pointed at it, so no reader or crawler
+  // could discover the feed. This adds the standard <link rel="alternate"> tag.
+  alternates: {
+    types: {
+      'application/rss+xml': '/feed.xml',
+    },
+  },
   icons: {
     icon: [
       { url: '/icon', sizes: '32x32', type: 'image/png' },
