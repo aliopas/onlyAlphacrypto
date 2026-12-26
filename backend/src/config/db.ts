@@ -120,6 +120,20 @@ async function runMigrations(): Promise<void> {
             console.log('✅ system_flags ready');
         }
 
+        // Trades tab: support_level on portfolio_coins. Mirrors drizzle/migrations/0007_trade_support_level.sql.
+        // Nullable with no default, so this is a metadata-only change on an existing table.
+        const portfolioTable = await client.query("SELECT to_regclass('public.portfolio_coins') AS table_name");
+        if (portfolioTable.rows[0]?.table_name) {
+            const supportCol = await client.query(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'portfolio_coins' AND column_name = 'support_level'"
+            );
+            if (supportCol.rows.length === 0) {
+                console.log('📦 Adding portfolio_coins.support_level...');
+                await client.query('ALTER TABLE "portfolio_coins" ADD COLUMN IF NOT EXISTS "support_level" numeric(20, 8)');
+                console.log('✅ support_level ready');
+            }
+        }
+
         const tpslCheck = await client.query(
             "SELECT column_name FROM information_schema.columns WHERE table_name = 'signal_performance' AND column_name = 'stop_loss_price'"
         );

@@ -56,6 +56,11 @@ import {
     postManualSnapshotHandler,
     patchManualSnapshotHandler,
 } from '../controllers/admin.controller';
+import {
+    getTradesHandler,
+    postTradeAddHandler,
+    patchTradeTargetsHandler,
+} from '../controllers/adminTrades.controller';
 
 const router = Router();
 
@@ -128,6 +133,11 @@ router.get('/portfolio/coins', featureFlagMiddleware, adminAuth, getPortfolioCoi
 router.post('/portfolio/coins', featureFlagMiddleware, adminAuth, createPortfolioCoinHandler);
 router.patch('/portfolio/coins/:id', featureFlagMiddleware, adminAuth, updatePortfolioCoinHandler);
 router.patch('/portfolio/coins/:id/close', featureFlagMiddleware, adminAuth, closePortfolioCoinHandler);
+
+// Trades tab: open positions with unrealised P&L, add to a position, edit the levels.
+router.get('/trades', featureFlagMiddleware, adminAuth, getTradesHandler);
+router.post('/trades/:id/add', featureFlagMiddleware, adminAuth, postTradeAddHandler);
+router.patch('/trades/:id/targets', featureFlagMiddleware, adminAuth, patchTradeTargetsHandler);
 
 // Portfolio Posts Manual Intake + Hard Reset (MP-ADMIN-OPS)
 router.get('/portfolio/posts', featureFlagMiddleware, adminAuth, getPortfolioPostsHandler);

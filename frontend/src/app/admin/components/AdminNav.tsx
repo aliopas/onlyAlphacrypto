@@ -11,6 +11,7 @@ const NAV_ITEMS = [
     { href: '/admin/shadow', label: 'Shadow Dashboard', icon: '📊' },
     { href: '/admin/score-records', label: 'Score Records', icon: '📋' },
     { href: '/admin/signals', label: 'Signal Control', icon: '🎯' },
+    { href: '/admin/trades', label: 'Trades', icon: '📈' },
     { href: '/admin/portfolio', label: 'Portfolio', icon: '💼' },
     { href: '/admin/portfolio-posts', label: 'Portfolio Posts', icon: '📨' },
     { href: '/admin/market-context', label: 'Blog / Insights', icon: '📰' },

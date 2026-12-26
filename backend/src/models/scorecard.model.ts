@@ -22,6 +22,8 @@ export const portfolioCoins = pgTable('portfolio_coins', {
     tp2: numeric('tp2', { precision: 20, scale: 8 }),
     tp3: numeric('tp3', { precision: 20, scale: 8 }),
     stopLoss: numeric('stop_loss', { precision: 20, scale: 8 }),
+    // Support level the trade was planned against. Nullable and additive: existing rows keep NULL.
+    supportLevel: numeric('support_level', { precision: 20, scale: 8 }),
     qualityScore: integer('quality_score').default(0),
     projectProfile: jsonb('project_profile'),
     technicalAnalysis: jsonb('technical_analysis'),
