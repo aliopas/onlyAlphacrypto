@@ -13,6 +13,7 @@ import {
 import { PromptFactory } from './ai/prompt-factory';
 import { AIGateway, LONG_RESPONSE_MAX_TOKENS } from './ai/ai-gateway';
 import { logger } from '../utils/logger';
+import { revalidatePaths, pathsForSnapshot } from './revalidate.service';
 
 export const MARKET_CONTEXT_GENERATOR_VERSION = 'MC-v1';
 
@@ -892,6 +893,12 @@ async function bustPublicMarketContextCache(symbol?: string | null): Promise<voi
     } catch {
         /* non-blocking */
     }
+
+    // The Redis cache is only half the story: the Next.js pages are statically rendered
+    // (home 60s, blog 3600s), so a publish stayed invisible until that timer expired.
+    // Every state change below goes through here, which makes this the one place to ask
+    // the frontend to revalidate. Best effort, never throws.
+    await revalidatePaths(pathsForSnapshot(symbol ? 'coin' : 'weekly', symbol));
 }
 
 export async function publishMarketContextSnapshot(
