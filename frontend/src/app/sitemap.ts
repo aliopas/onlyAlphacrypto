@@ -182,9 +182,11 @@ async function buildMarketContextPage(): Promise<MetadataRoute.Sitemap> {
             };
             for (const c of data.coins ?? []) {
                 if (!c.symbol) continue;
-                const lastMod = c.updatedAt || c.publishedAt
-                    ? new Date(c.updatedAt || c.publishedAt || Date.now())
-                    : new Date();
+                // Same rule as everywhere else in this file: a real content date or
+                // nothing. Falling back to `new Date()` claims every coin page changed
+                // on the day the sitemap was rendered.
+                const stamp = c.updatedAt || c.publishedAt;
+                const lastMod = stamp ? new Date(stamp) : undefined;
                 entries.push({
                     url: `${SITE_URL}/blog/${c.symbol.toLowerCase()}`,
                     lastModified: lastMod,
