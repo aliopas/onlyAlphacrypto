@@ -6,9 +6,7 @@ import { homeApi } from '@/features/home/api';
 import { TerminalShell } from '@/features/terminal/components/redesign/TerminalShell';
 import { HomeLead } from '@/features/home/components/HomeLead';
 import { DetectionIndex } from '@/features/home/components/DetectionIndex';
-import { MarketMoodGauge } from '@/features/home/components/MarketMoodGauge';
-import { TopMovers } from '@/features/home/components/TopMovers';
-import { AirdropWatchlist } from '@/features/home/components/AirdropWatchlist';
+import { HomeRail } from '@/features/home/components/HomeRail';
 
 export const revalidate = 60;
 
@@ -159,9 +157,7 @@ export default async function HomePage() {
           </div>
 
           <aside className="flex flex-col gap-4 pb-10 lg:sticky lg:top-[84px] lg:self-start">
-            <MarketMoodGauge mood={mood} previousScore={previousScore} lastUpdated={lastUpdated} />
-            <TopMovers />
-            <AirdropWatchlist />
+            <HomeRail mood={mood} previousScore={previousScore} lastUpdated={lastUpdated} />
           </aside>
         </div>
       </TerminalShell>

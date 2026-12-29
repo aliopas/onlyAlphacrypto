@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAdminAuth } from '../hooks/useAdminAuth';
+import { ExternalImageField } from '@/app/admin/components/ExternalImageField';
 
 interface EditionRow {
     id: number;
@@ -305,17 +306,11 @@ export function ManualEditionEditor() {
                             />
                         </div>
                         <div className="md:col-span-2">
-                            <label className="block text-sm text-gray-400 mb-1">Cover image URL</label>
-                            <input
-                                type="url"
+                            <ExternalImageField
                                 value={coverImageUrl}
-                                onChange={(e) => setCoverImageUrl(e.target.value)}
-                                placeholder="https://..."
-                                className="w-full border border-[#333] bg-[#0D0D0D] p-2 rounded text-white placeholder-gray-600"
+                                onChange={setCoverImageUrl}
+                                hint="Upload the picture to a free image host and paste the direct image link here. Cloudinary's free tier works well: it keeps a stable direct link and does not block hotlinking. imgbb also works if you prefer no account. Nothing is stored on our server."
                             />
-                            <p className="text-[11px] text-gray-600 mt-1">
-                                Used as the social share image. An upload field can replace this later without changing anything else.
-                            </p>
                         </div>
                     </div>
 
