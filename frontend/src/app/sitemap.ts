@@ -131,7 +131,8 @@ async function buildAirdropPages(): Promise<MetadataRoute.Sitemap> {
     return [...farmPages, ...researchHub, ...researchPages];
 }
 
-async function buildMarketContextPage(): Promise<MetadataRoute.Sitemap> {
+/** Insights index plus the published coin briefs. Market Context is no longer listed. */
+async function buildInsightsPages(): Promise<MetadataRoute.Sitemap> {
     const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
     const entries: MetadataRoute.Sitemap = [
         {
@@ -140,30 +141,6 @@ async function buildMarketContextPage(): Promise<MetadataRoute.Sitemap> {
             priority: 0.9,
         },
     ];
-
-    try {
-        const res = await fetch(`${apiBase}/market/market-context`, {
-            next: { revalidate: 3600 },
-        });
-        if (res.ok) {
-            const data = (await res.json()) as {
-                available?: boolean;
-                snapshot?: { publishedAt?: string | null } | null;
-            };
-            if (data.available && data.snapshot) {
-                // A real content date or nothing: a lastmod that moves on every deploy
-                // teaches crawlers to ignore the field entirely.
-                const lastMod = data.snapshot.publishedAt
-                    ? new Date(data.snapshot.publishedAt)
-                    : undefined;
-                // Market Context is off the site (owner's call, Dec 29): the page
-                // redirects to /blog, so it is not advertised to crawlers.
-                void lastMod;
-            }
-        }
-    } catch (error) {
-        console.error('[Sitemap] Failed to fetch market context:', error);
-    }
 
     try {
         const coinsRes = await fetch(`${apiBase}/market/market-context/coins`, {
@@ -202,7 +179,7 @@ async function buildMarketContextPage(): Promise<MetadataRoute.Sitemap> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const airdropPages = await buildAirdropPages();
     const coinPages = await buildArticleCoinPages();
-    const marketContextPage = await buildMarketContextPage();
+    const insightsPages = await buildInsightsPages();
 
-    return [...STATIC_PAGES, ...coinPages, ...airdropPages, ...marketContextPage];
+    return [...STATIC_PAGES, ...coinPages, ...airdropPages, ...insightsPages];
 }
