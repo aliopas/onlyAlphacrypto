@@ -132,6 +132,24 @@ export default async function TerminalPage() {
         }
     }
 
+    // Never render an empty shell: if no detection has an analysis behind it,
+    // fall back to the first tracked coin that does.
+    if (!article) {
+        for (const fallback of TRACKED_COINS) {
+            if (candidates.includes(fallback)) continue;
+            try {
+                const response = await terminalApi.getMasterArticle(fallback);
+                if (response.masterArticle) {
+                    coin = fallback;
+                    article = response.masterArticle;
+                    break;
+                }
+            } catch {
+                /* keep looking */
+            }
+        }
+    }
+
     return (
         <>
             <script

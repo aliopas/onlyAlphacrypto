@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { MasterArticle } from '../../types';
 import { RadarSignal } from '@/features/home/types';
 import { TRACKED_COINS } from '@/config/coins';
@@ -69,6 +70,14 @@ interface Props {
 
 export function DetectionArticle({ coin, article, signals }: Props) {
     const symbol = coin.toUpperCase();
+
+    // Deep links (/terminal#impact) have to scroll once the sections exist.
+    useEffect(() => {
+        const target = window.location.hash.replace('#', '');
+        if (!target) return;
+        const node = document.getElementById(target);
+        if (node) requestAnimationFrame(() => node.scrollIntoView({ block: 'start' }));
+    }, []);
     const detection = signals.find((signal) => signalCoin(signal) === symbol) ?? null;
     const bias = article?.sentiment ?? detection?.sentiment ?? null;
     const detectedAt = detection?.createdAt ?? article?.createdAt ?? null;
