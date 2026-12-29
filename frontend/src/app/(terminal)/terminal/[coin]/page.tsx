@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
-import { TerminalPageClient } from '@/features/terminal/components/TerminalPageClient';
+import { TerminalShell } from '@/features/terminal/components/redesign/TerminalShell';
+import { DetectionArticle } from '@/features/terminal/components/redesign/DetectionArticle';
 import { terminalApi } from '@/features/terminal/api';
 import { homeApi } from '@/features/home/api';
-import { MasterArticle, CoinNews } from '@/features/terminal/types';
+import { MasterArticle } from '@/features/terminal/types';
 import { RadarSignal } from '@/features/home/types';
 import { COINS, SITE_URL } from '@/lib/constants';
 import { CoinSeoContent, COIN_SEO_DATA } from '@/components/seo/CoinSeoContent';
@@ -154,28 +155,18 @@ function buildCoinFaq(symbol: string): FaqItem[] {
 
 export default async function CoinTerminalPage({
     params,
-    searchParams
 }: {
     params: Promise<{ coin: string }>;
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
     const resolvedParams = await params;
-    const resolvedSearchParams = await searchParams;
     const coinSymbol = resolvedParams.coin.toUpperCase();
 
-    let news: CoinNews[] = [];
     let radarSignals: RadarSignal[] = [];
     try {
-        [news, radarSignals] = await Promise.all([
-            terminalApi.getLatestWire({ coin: coinSymbol }),
-            homeApi.getRadarSignals(),
-        ]);
+        radarSignals = await homeApi.getRadarSignals();
     } catch (e) {
         console.error('[SEO] Error fetching terminal data:', e);
     }
-
-    const radarId = resolvedSearchParams.radarId ? Number(resolvedSearchParams.radarId) : undefined;
-    const isAlphaFocus = resolvedSearchParams.alpha === 'true';
 
     let masterArticle: MasterArticle | null = null;
     try {
@@ -195,14 +186,9 @@ export default async function CoinTerminalPage({
             />
             {coinFaq.length > 0 && <FaqSchema items={coinFaq} />}
             {showSeoContent && <CoinSeoContent symbol={coinSymbol} visible={false} />}
-            <TerminalPageClient
-                initialNews={news}
-                coin={coinSymbol}
-                radarSignals={radarSignals}
-                initialRadarId={radarId}
-                isAlphaFocus={isAlphaFocus}
-            />
+            <TerminalShell>
+                <DetectionArticle coin={coinSymbol} article={masterArticle} signals={radarSignals} />
+            </TerminalShell>
         </>
     );
 }
-

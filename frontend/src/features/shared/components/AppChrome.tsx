@@ -14,28 +14,51 @@ function isEditorialPath(pathname: string): boolean {
 }
 
 /**
+ * Terminal is a reading page: it carries its own header and footer, so it drops
+ * the ops sidebar and scrolls like a document instead of a fixed panel.
+ */
+function isTerminalPath(pathname: string): boolean {
+    return pathname === '/terminal' || pathname.startsWith('/terminal/');
+}
+
+/**
  * Ops chrome (Sidebar + Ticker) for platform routes.
  * Insights uses a full-document reading shell — no app panel scroll trap.
  */
 export function AppChrome({ children }: AppChromeProps) {
     const pathname = usePathname() ?? '';
     const editorial = isEditorialPath(pathname);
+    const terminal = isTerminalPath(pathname);
 
     useEffect(() => {
         const root = document.documentElement;
         const body = document.body;
-        if (editorial) {
-            root.classList.add('editorial-mode');
-            body.classList.add('editorial-mode');
-        } else {
-            root.classList.remove('editorial-mode');
-            body.classList.remove('editorial-mode');
-        }
+        root.classList.toggle('editorial-mode', editorial);
+        body.classList.toggle('editorial-mode', editorial);
+        root.classList.toggle('document-mode', terminal);
+        body.classList.toggle('document-mode', terminal);
         return () => {
             root.classList.remove('editorial-mode');
             body.classList.remove('editorial-mode');
+            root.classList.remove('document-mode');
+            body.classList.remove('document-mode');
         };
-    }, [editorial]);
+    }, [editorial, terminal]);
+
+    if (terminal) {
+        return (
+            <>
+                <main className="flex-1 min-w-0 bg-[#050505] pb-[72px] md:pb-0">
+                    <TickerBar />
+                    {children}
+                </main>
+                {/* Phones keep the app's bottom navigation; the terminal header replaces the desktop rail. */}
+                <div className="md:hidden">
+                    <Sidebar />
+                </div>
+            </>
+        );
+    }
 
     if (editorial) {
         return (

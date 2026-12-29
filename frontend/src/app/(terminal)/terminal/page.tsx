@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { SITE_URL } from '@/lib/constants';
-import { TerminalPageClient } from '@/features/terminal/components/TerminalPageClient';
 import { terminalApi } from '@/features/terminal/api';
-import { CoinNews } from '@/features/terminal/types';
+import { MasterArticle } from '@/features/terminal/types';
 import { homeApi } from '@/features/home/api';
 import { RadarSignal } from '@/features/home/types';
 import { FaqSchema, FaqItem } from '@/components/seo/FaqSchema';
 import { SEO_CONTENT_ENABLED } from '@/lib/env';
 import { TRACKED_COINS } from '@/config/coins';
+import { TerminalShell } from '@/features/terminal/components/redesign/TerminalShell';
+import { DetectionArticle } from '@/features/terminal/components/redesign/DetectionArticle';
+import { signalCoin } from '@/features/terminal/lib/article';
 
 export const revalidate = 60;
 
@@ -100,42 +101,66 @@ function TerminalSeoContent() {
 }
 
 export default async function TerminalPage() {
-    let news: CoinNews[] = [];
     let radarSignals: RadarSignal[] = [];
     try {
-        [news, radarSignals] = await Promise.all([
-            terminalApi.getLatestWire(),
-            homeApi.getRadarSignals(),
-        ]);
+        radarSignals = await homeApi.getRadarSignals();
     } catch (e) {
         console.error('[SEO] Error fetching terminal data:', e);
     }
 
+    // The page opens on the newest detection that actually has a published
+    // analysis behind it; the coverage row switches coins from there.
+    const candidates: string[] = [];
+    for (const signal of radarSignals) {
+        const symbol = signalCoin(signal);
+        if (symbol && !candidates.includes(symbol)) candidates.push(symbol);
+    }
+    if (candidates.length === 0) candidates.push(TRACKED_COINS[0]);
+
+    let coin = candidates[0];
+    let article: MasterArticle | null = null;
+    for (const candidate of candidates.slice(0, 3)) {
+        try {
+            const response = await terminalApi.getMasterArticle(candidate);
+            if (response.masterArticle) {
+                coin = candidate;
+                article = response.masterArticle;
+                break;
+            }
+        } catch {
+            /* try the next detection */
+        }
+    }
+
+    // Never render an empty shell: if no detection has an analysis behind it,
+    // fall back to the first tracked coin that does.
+    if (!article) {
+        for (const fallback of TRACKED_COINS) {
+            if (candidates.includes(fallback)) continue;
+            try {
+                const response = await terminalApi.getMasterArticle(fallback);
+                if (response.masterArticle) {
+                    coin = fallback;
+                    article = response.masterArticle;
+                    break;
+                }
+            } catch {
+                /* keep looking */
+            }
+        }
+    }
+
     return (
-        <div className="flex flex-col gap-3 h-full min-h-0">
+        <>
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBreadcrumbJsonLd()) }}
             />
             <FaqSchema items={TERMINAL_FAQ} />
             <TerminalSeoContent />
-            {/* Server-rendered coin links: without these the coin terminals are reachable
-                only through the sitemap, because the switcher below is client-side. */}
-            <nav aria-label="Coin terminals" className="shrink-0 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-[#777]">
-                <span className="text-[#555] uppercase tracking-[0.16em]">Terminals:</span>
-                {TRACKED_COINS.map((coin) => (
-                    <Link
-                        key={coin}
-                        href={`/terminal/${coin.toLowerCase()}`}
-                        className="hover:text-[var(--color-primary)] hover:underline"
-                    >
-                        {coin}
-                    </Link>
-                ))}
-            </nav>
-            <div className="flex-1 min-h-0 flex flex-col">
-                <TerminalPageClient initialNews={news} radarSignals={radarSignals} />
-            </div>
-        </div>
+            <TerminalShell>
+                <DetectionArticle coin={coin} article={article} signals={radarSignals} />
+            </TerminalShell>
+        </>
     );
 }
