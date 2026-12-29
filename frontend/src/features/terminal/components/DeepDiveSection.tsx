@@ -99,7 +99,7 @@ export default function DeepDiveSection({ symbol }: DeepDiveSectionProps) {
             <AlphaSnapshot article={article} />
 
             <div className="bg-[#0A0A0A] border border-[#222] rounded-lg shadow-2xl relative overflow-hidden group mb-6">
-                <div className="absolute inset-0 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity duration-700 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
+                <div className="pointer-events-none absolute inset-0 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity duration-700 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
 
                 <div className="p-6">
                     <h2 className="text-2xl font-bold mb-6 text-white">

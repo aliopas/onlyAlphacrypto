@@ -264,7 +264,7 @@ export function AlphaStream({ newsId, radarSignal }: Props) {
             <div className="prose prose-invert prose-lg max-w-none">
                 <div className="p-6 bg-[#0A0A0A] border border-[#222] rounded-lg shadow-2xl relative overflow-hidden group">
                     {/* Decorative cyber grid background */}
-                    <div className="absolute inset-0 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity duration-700 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
+                    <div className="pointer-events-none absolute inset-0 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity duration-700 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
 
                     <div className="flex items-center gap-3 mb-4">
                         <div className={`w-1 h-4 rounded-sm ${isRadarType ? 'bg-amber-500' : 'bg-emerald-500'}`} />
