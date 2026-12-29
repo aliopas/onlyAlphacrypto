@@ -51,6 +51,19 @@ body.editorial-mode .editorial-root {
   flex-direction: column;
 }
 
+/* Terminal — document scroll with its own header, no ops sidebar */
+html.document-mode,
+body.document-mode {
+  height: auto !important;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto !important;
+}
+
+body.document-mode {
+  display: block !important;
+}
+
 /* ── Scrollbar ─────────────────────────────── */
 ::-webkit-scrollbar {
   width: 4px;
