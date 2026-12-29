@@ -13,6 +13,9 @@ function toPrice(raw: string | undefined): string | null {
     if (!raw) return null;
     const value = Number(raw.replace(/,/g, ''));
     if (!Number.isFinite(value) || value <= 0) return null;
+    // Levels are printed as the analysis states them: two decimals above 1, so
+    // support at 1.00 does not collapse to "1".
+    if (value >= 1) return value.toFixed(2);
     return formatSpotPrice(value);
 }
 
