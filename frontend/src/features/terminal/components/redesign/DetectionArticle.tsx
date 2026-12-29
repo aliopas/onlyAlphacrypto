@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { MasterArticle } from '../../types';
 import { RadarSignal } from '@/features/home/types';
 import { TRACKED_COINS } from '@/config/coins';
+import { BrandMark } from '@/features/shared/components/BrandMark';
 import { TerminalPriceProvider } from './PriceProvider';
 import { TerminalPriceChart } from './TerminalPriceChart';
 import { LiveText } from './LiveText';
@@ -125,9 +126,10 @@ export function DetectionArticle({ coin, article, signals }: Props) {
                         <span>Detected {detectedTime(detectedAt)}</span>
                     </div>
 
-                    <h1 className="mt-5 max-w-[820px] text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] text-[#f5f5f5] sm:text-[42px] lg:text-[46px]">
+                    {/* Not an h1: the route already carries one page heading. */}
+                    <h2 className="mt-5 max-w-[820px] text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] text-[#f5f5f5] sm:text-[42px] lg:text-[46px]">
                         {article?.headline ?? `${symbol} market analysis`}
-                    </h1>
+                    </h2>
 
                     {article?.hook && (
                         <p className="mt-4 max-w-[640px] text-[16px] leading-[1.6] text-[#a6a6a6] sm:text-[17px]">
@@ -136,9 +138,7 @@ export function DetectionArticle({ coin, article, signals }: Props) {
                     )}
 
                     <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px] text-[#7d7d7d]">
-                        <span className="grid h-[22px] w-[22px] place-items-center rounded-full border border-[#10b981]/40 font-mono text-[8px] text-[#10b981]">
-                            0A
-                        </span>
+                        <BrandMark size={22} />
                         <span className="text-[#9a9a9a]">OnlyAlpha Research</span>
                         <span className="text-[#3a3a3a]">·</span>
                         <span className="font-mono text-[11px] text-[#6f6f6f]">
