@@ -68,9 +68,6 @@ export default function EditorialLayout({ children }: { children: React.ReactNod
                             className="hidden md:flex items-center gap-5 pl-5 border-l border-[#1c1b19]"
                             aria-label="Insights sections"
                         >
-                            <Link href="/blog/market-context" className={ed.type.navLink}>
-                                Market Context
-                            </Link>
                             <Link href="/blog#assets" className={ed.type.navLink}>
                                 Assets
                             </Link>

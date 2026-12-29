@@ -156,12 +156,9 @@ async function buildMarketContextPage(): Promise<MetadataRoute.Sitemap> {
                 const lastMod = data.snapshot.publishedAt
                     ? new Date(data.snapshot.publishedAt)
                     : undefined;
-                entries.push({
-                    url: `${SITE_URL}/blog/market-context`,
-                    lastModified: lastMod,
-                    changeFrequency: 'weekly' as const,
-                    priority: 0.85,
-                });
+                // Market Context is off the site (owner's call, Dec 29): the page
+                // redirects to /blog, so it is not advertised to crawlers.
+                void lastMod;
             }
         }
     } catch (error) {

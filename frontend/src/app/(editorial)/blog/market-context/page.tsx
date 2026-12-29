@@ -263,6 +263,12 @@ function EmptyEditionState() {
 }
 
 export default async function MarketContextPublicPage() {
+    // Market Context is off the site by the owner's decision (Dec 29, 2026). The
+    // editions stay in the database and the admin editor still writes them; only
+    // the public page is withdrawn, so nothing is lost if he wants it back. To
+    // restore it, delete this redirect.
+    redirect('/blog');
+
     const data = await fetchPublicMarketContext();
     const snapshot = data.available ? data.snapshot : null;
     const faqItems = parseFaqItems(snapshot?.sections.faq?.content);
