@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { BrandMark } from '@/features/shared/components/BrandMark';
 
 const LINKS = [
+    { href: '/', label: 'Home', test: (p: string) => p === '/' },
     { href: '/terminal', label: 'Terminal', test: (p: string) => p.startsWith('/terminal') },
     {
         href: '/blog',

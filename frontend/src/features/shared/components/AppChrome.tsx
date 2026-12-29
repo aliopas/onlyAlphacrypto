@@ -14,11 +14,15 @@ function isEditorialPath(pathname: string): boolean {
 }
 
 /**
- * Terminal is a reading page: it carries its own header and footer, so it drops
- * the ops sidebar and scrolls like a document instead of a fixed panel.
+ * The reading routes: home and terminal carry their own header and footer, so
+ * they drop the ops sidebar and scroll like a document instead of a fixed panel.
  */
 function isTerminalPath(pathname: string): boolean {
     return pathname === '/terminal' || pathname.startsWith('/terminal/');
+}
+
+function isReadingPath(pathname: string): boolean {
+    return pathname === '/' || isTerminalPath(pathname);
 }
 
 /**
@@ -28,7 +32,7 @@ function isTerminalPath(pathname: string): boolean {
 export function AppChrome({ children }: AppChromeProps) {
     const pathname = usePathname() ?? '';
     const editorial = isEditorialPath(pathname);
-    const terminal = isTerminalPath(pathname);
+    const terminal = isReadingPath(pathname);
 
     useEffect(() => {
         const root = document.documentElement;

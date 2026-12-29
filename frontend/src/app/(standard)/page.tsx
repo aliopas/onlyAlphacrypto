@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { SITE_URL } from '@/lib/constants';
 import { TRACKED_COINS } from '@/config/coins';
 import { homeApi } from '@/features/home/api';
-import { AlphaFocusCard } from '@/features/home/components/AlphaFocusCard';
-import { RadarGrid } from '@/features/home/components/RadarGrid';
+import { TerminalShell } from '@/features/terminal/components/redesign/TerminalShell';
+import { HomeLead } from '@/features/home/components/HomeLead';
+import { DetectionIndex } from '@/features/home/components/DetectionIndex';
 import { MarketMoodGauge } from '@/features/home/components/MarketMoodGauge';
 import { TopMovers } from '@/features/home/components/TopMovers';
 import { AirdropWatchlist } from '@/features/home/components/AirdropWatchlist';
@@ -87,47 +88,83 @@ export default async function HomePage() {
     : undefined;
   const lastUpdated = moodHistory[0]?.createdAt;
 
+  const newest = signals[0] ?? null;
+  const today = new Date().toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Africa/Cairo',
+  });
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
       />
-      <div className="flex flex-col gap-4">
-      <h1 className="text-lg md:text-xl font-semibold text-white tracking-tight">
-        OnlyAlpha — live crypto market intelligence
-      </h1>
-      {/* Server-rendered entry points into the coin terminals (the grid below is client-side). */}
-      <nav aria-label="Tracked assets" className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-[#777]">
-        <span className="text-[#555] uppercase tracking-[0.16em]">Tracked:</span>
-        {TRACKED_COINS.slice(0, 6).map((coin) => (
-          <Link
-            key={coin}
-            href={`/terminal/${coin.toLowerCase()}`}
-            className="hover:text-[var(--color-primary)] hover:underline"
-          >
-            {coin}
-          </Link>
-        ))}
-        <Link href="/terminal" className="text-[var(--color-primary)] hover:underline">
-          all {TRACKED_COINS.length} →
-        </Link>
-      </nav>
-      <div className="flex flex-col lg:flex-row gap-4">
-      {/* Left — 70% */}
-      <div className="w-full lg:w-[70%] flex flex-col gap-4">
-        <AlphaFocusCard data={alpha} />
-        <RadarGrid signals={signals} />
-      </div>
+      <TerminalShell>
+        <div className="grid gap-10 pt-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-14 lg:pt-14">
+          <div className="min-w-0">
+            <header className="border-b border-[#171717] pb-10">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#6f6f6f]">
+                <span className="text-[#10b981]">OnlyAlpha</span>
+                <span className="text-[#262626]">|</span>
+                <span>Live market intelligence</span>
+                <span className="text-[#262626]">|</span>
+                <span>{today}</span>
+              </div>
 
-      {/* Right — 30% */}
-      <div className="w-full lg:w-[30%] flex flex-col gap-4 lg:self-start">
-        <MarketMoodGauge mood={mood} previousScore={previousScore} lastUpdated={lastUpdated} />
-        <TopMovers />
-        <AirdropWatchlist />
-      </div>
-      </div>
-      </div>
+              <h1 className="mt-5 max-w-[820px] text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] text-[#f5f5f5] sm:text-[42px] lg:text-[46px]">
+                The crypto market, read live
+              </h1>
+              <p className="mt-4 max-w-[640px] text-[16px] leading-[1.6] text-[#a6a6a6] sm:text-[17px]">
+                What moved, why it matters, and where the levels sit. One page, newest first,
+                written to be read rather than scanned.
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[11px] text-[#6f6f6f]">
+                <span>{TRACKED_COINS.length} assets tracked</span>
+                <span className="text-[#3a3a3a]">·</span>
+                <span>{signals.length} detections today</span>
+                <span className="text-[#3a3a3a]">·</span>
+                <span>Not financial advice</span>
+              </div>
+            </header>
+
+            <div className="pt-10">
+              <HomeLead alpha={alpha} newest={newest} />
+            </div>
+
+            <DetectionIndex signals={signals} />
+
+            <section id="coverage" className="border-t border-[#171717] py-10">
+              <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#10b981]">
+                Coverage
+              </h2>
+              <p className="mt-2.5 text-[22px] font-semibold tracking-[-0.01em] text-white">
+                The assets we read
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {TRACKED_COINS.map((coin) => (
+                  <Link
+                    key={coin}
+                    href={`/terminal/${coin.toLowerCase()}`}
+                    className="rounded border border-[#262626] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-[#9a9a9a] transition-colors hover:border-[#10b981]/50 hover:text-white"
+                  >
+                    {coin}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <aside className="flex flex-col gap-4 pb-10 lg:sticky lg:top-[84px] lg:self-start">
+            <MarketMoodGauge mood={mood} previousScore={previousScore} lastUpdated={lastUpdated} />
+            <TopMovers />
+            <AirdropWatchlist />
+          </aside>
+        </div>
+      </TerminalShell>
     </>
   );
 }
