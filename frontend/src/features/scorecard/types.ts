@@ -32,10 +32,17 @@ export interface ScorecardCall {
     qualityScore: number | null;
     createdAt: string;
     updatedAt: string;
+    direction?: string | null;
+    exitPrice?: string | null;
+    exitedAt?: string | null;
+    exitReason?: string | null;
+    realizedPnl?: string | null;
 }
 
 export interface ScorecardData {
     summary: ScorecardSummary;
     active: ScorecardCall[];
     watchlist: ScorecardCall[];
+    /** Closed calls, newest exit first. Their result is fixed at the exit price. */
+    closed: ScorecardCall[];
 }

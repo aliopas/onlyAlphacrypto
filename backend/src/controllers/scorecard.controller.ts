@@ -65,6 +65,8 @@ export interface ScorecardSummaryResponse {
     summary: ScorecardSummary;
     active: CoinRow[];
     watchlist: CoinRow[];
+    /** Calls that were closed, newest exit first. The public track record reads these. */
+    closed: CoinRow[];
 }
 
 export interface CoinDetailResponse extends CoinRow {
@@ -103,6 +105,15 @@ export async function getScorecardSummary(_req: Request, res: Response, next: Ne
             .from(portfolioCoins)
             .where(eq(portfolioCoins.status, 'watchlist'))
             .orderBy(desc(portfolioCoins.createdAt));
+
+        // Closed calls keep their result at the exit price, so they are read back
+        // exactly as they were written and never recomputed from the live feed.
+        const closedRows = await db
+            .select()
+            .from(portfolioCoins)
+            .where(eq(portfolioCoins.status, 'exited'))
+            .orderBy(desc(portfolioCoins.exitedAt))
+            .limit(100);
 
         const symbols = [...activeRows, ...watchlistRows].map(c => c.symbol);
         const priceMap = await fetchBinancePrices(symbols);
@@ -153,6 +164,7 @@ export async function getScorecardSummary(_req: Request, res: Response, next: Ne
             summary,
             active: enrichedActive as CoinRow[],
             watchlist: enrichedWatchlist as CoinRow[],
+            closed: closedRows as unknown as CoinRow[],
         };
 
         res.json(response);

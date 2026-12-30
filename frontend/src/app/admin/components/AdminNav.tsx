@@ -13,6 +13,7 @@ const NAV_ITEMS = [
     { href: '/admin/signals', label: 'Signal Control', icon: '🎯' },
     { href: '/admin/trades', label: 'Trades', icon: '📈' },
     { href: '/admin/portfolio', label: 'Portfolio', icon: '💼' },
+    { href: '/admin/scorecard', label: 'Scorecard', icon: '🏁' },
     { href: '/admin/portfolio-posts', label: 'Portfolio Posts', icon: '📨' },
     { href: '/admin/market-context', label: 'Blog / Insights', icon: '📰' },
     { href: '/admin/sources', label: 'Sources', icon: '📡' },
