@@ -39,13 +39,6 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  // /feed.xml already existed but nothing pointed at it, so no reader or crawler
-  // could discover the feed. This adds the standard <link rel="alternate"> tag.
-  alternates: {
-    types: {
-      'application/rss+xml': '/feed.xml',
-    },
-  },
   icons: {
     icon: [
       { url: '/icon', sizes: '32x32', type: 'image/png' },
@@ -103,6 +96,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+        {/* A page that sets its own `alternates` replaces the layout's, which silently
+            dropped the feed link on every such route. A plain link tag in the head is
+            inherited by all of them. */}
+        <link rel="alternate" type="application/rss+xml" title="OnlyAlpha Insights" href="/feed.xml" />
         <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
         <script
           type="application/ld+json"

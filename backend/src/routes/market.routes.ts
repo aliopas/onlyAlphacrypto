@@ -4,6 +4,7 @@ import {
     getAlphaFocus,
     getRadarSignals,
     getMarketMood,
+    getMarketMoodHistory,
     getLatestWire,
     getWireById,
     getTopMoversController,
@@ -30,6 +31,7 @@ router.get('/insight/:symbol', apiLimiter, getCoinInsight);
 router.get('/alpha-focus', apiLimiter, getAlphaFocus);
 router.get('/radar', apiLimiter, getRadarSignals);
 router.get('/mood', apiLimiter, getMarketMood);
+router.get('/mood/history', apiLimiter, getMarketMoodHistory);
 router.get('/wire', apiLimiter, getLatestWire);
 router.get('/wire/:id', apiLimiter, getWireById);
 router.get('/movers', apiLimiter, getTopMoversController);

@@ -2,18 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BrandMark } from '@/features/shared/components/BrandMark';
 
 const LINKS = [
+    { href: '/', label: 'Home', test: (p: string) => p === '/' },
     { href: '/terminal', label: 'Terminal', test: (p: string) => p.startsWith('/terminal') },
-    {
-        href: '/blog/market-context',
-        label: 'Market Context',
-        test: (p: string) => p.startsWith('/blog/market-context'),
-    },
     {
         href: '/blog',
         label: 'Insights',
-        test: (p: string) => (p === '/blog' || p.startsWith('/blog/')) && !p.startsWith('/blog/market-context'),
+        test: (p: string) => p === '/blog' || p.startsWith('/blog/'),
     },
     { href: '/terminal#coverage', label: 'Coverage', test: () => false },
 ];
@@ -26,12 +23,7 @@ export function TerminalNav() {
             <div className="mx-auto flex h-14 w-full max-w-[1246px] items-center justify-between gap-4 px-4 sm:px-6 md:h-[68px] lg:px-8">
                 <div className="flex min-w-0 items-center gap-6 md:gap-9">
                     <Link href="/terminal" className="flex items-center gap-2.5" aria-label="OnlyAlpha Terminal">
-                        <span className="grid h-[26px] w-[26px] place-items-center rounded-md border border-[#2a2a2a] bg-[#0b0b0b] font-mono text-[10px] font-semibold tracking-tight">
-                            <span>
-                                <span className="text-white">0</span>
-                                <span className="text-[#10b981]">A</span>
-                            </span>
-                        </span>
+                        <BrandMark size={26} />
                         <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-white">OnlyAlpha</span>
                     </Link>
 

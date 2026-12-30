@@ -89,7 +89,6 @@ export function tieredLimiter(windowSeconds = 3600) {
                     error: `Rate limit exceeded for ${planName} plan (${maxRequests} req/hr). Upgrade for higher limits.`,
                     limit: maxRequests,
                     retryAfter: windowSeconds,
-                    upgradeUrl: '/settings#upgrade',
                 });
                 return;
             }

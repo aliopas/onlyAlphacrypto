@@ -253,10 +253,6 @@ function EmptyCoinState({ symbol }: { symbol: string }) {
                 <Link href="/blog#assets" className={ed.colors.link}>
                     All asset briefs
                 </Link>
-                <span className="text-[#3a3630] mx-2">·</span>
-                <Link href="/blog/market-context" className={ed.colors.link}>
-                    Market Context
-                </Link>
             </p>
         </ReadingMeasure>
     );
@@ -386,22 +382,6 @@ export default async function CoinBlogPage({ params }: PageProps) {
                     Related reading
                 </h2>
                 <ul className="mt-2 divide-y divide-[#1c1b19] border-t border-b border-[#1c1b19]">
-                    <li>
-                        <Link
-                            href="/blog/market-context"
-                            className="flex items-baseline justify-between gap-4 py-4 group"
-                        >
-                            <span
-                                className="text-[#d4cfc6] group-hover:text-white transition-colors"
-                                style={{ fontFamily: ed.font.display }}
-                            >
-                                Market Context edition
-                            </span>
-                            <span className="text-[#5c574f] text-sm" aria-hidden>
-                                →
-                            </span>
-                        </Link>
-                    </li>
                     {related.slice(0, 3).map((c) => (
                         <li key={c}>
                             <Link

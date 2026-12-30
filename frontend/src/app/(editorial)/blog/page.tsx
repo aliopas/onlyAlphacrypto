@@ -9,18 +9,12 @@ import {
     PublicationPath,
     ed,
     formatDisplayDate,
-    type PublicSnapshot,
 } from '@/features/market-context/editorial';
 
 export const revalidate = 3600;
 
 const PAGE_PATH = '/blog';
 const CANONICAL = `${SITE_URL}${PAGE_PATH}`;
-
-interface MarketEditionResponse {
-    available: boolean;
-    snapshot: PublicSnapshot | null;
-}
 
 interface CoinListItem {
     symbol: string;
@@ -65,15 +59,6 @@ export const metadata: Metadata = {
     },
 };
 
-async function fetchMarketEdition(): Promise<MarketEditionResponse> {
-    try {
-        const { data } = await apiClient.get<MarketEditionResponse>('/market/market-context');
-        return data;
-    } catch {
-        return { available: false, snapshot: null };
-    }
-}
-
 async function fetchPublishedCoins(): Promise<CoinListItem[]> {
     try {
         const { data } = await apiClient.get<CoinsListResponse>('/market/market-context/coins');
@@ -105,10 +90,8 @@ function buildBreadcrumbJsonLd(): Record<string, unknown> {
 }
 
 export default async function BlogIndexPage() {
-    const [edition, coins] = await Promise.all([fetchMarketEdition(), fetchPublishedCoins()]);
+    const coins = await fetchPublishedCoins();
     const coinBySymbol = new Map(coins.map((c) => [c.symbol.toUpperCase(), c]));
-    const snap = edition.available ? edition.snapshot : null;
-    const editionUpdated = formatDisplayDate(snap?.publishedAt ?? snap?.updatedAt);
     const publishedCount = TRACKED_COINS.filter((s) => coinBySymbol.has(s)).length;
 
     return (
@@ -142,71 +125,6 @@ export default async function BlogIndexPage() {
             </header>
 
             <CalmNfaNotice />
-
-            {/* Featured weekly edition — magazine lead */}
-            <section className="mb-16 md:mb-20" aria-labelledby="edition-heading">
-                <div
-                    className="flex items-baseline justify-between gap-4 mb-6"
-                    style={{ fontFamily: ed.font.ui }}
-                >
-                    <h2
-                        id="edition-heading"
-                        className={ed.type.chapterLabel + ' mb-0'}
-                    >
-                        This week
-                    </h2>
-                    {editionUpdated && (
-                        <span className={ed.type.meta}>{editionUpdated}</span>
-                    )}
-                </div>
-
-                {snap ? (
-                    <Link
-                        href="/blog/market-context"
-                        className="group block border-t border-b border-[#1c1b19] py-8 md:py-10 transition-colors hover:border-[#2e2c28]"
-                    >
-                        <p
-                            className={`${ed.type.editionBadge} mb-5 inline-block`}
-                            style={{ fontFamily: ed.font.ui }}
-                        >
-                            Market Context
-                            {snap.weekLabel ? ` · ${snap.weekLabel}` : ''}
-                        </p>
-                        <h3
-                            className="text-[1.65rem] md:text-[2.1rem] font-normal text-[#f4f0ea] tracking-[-0.02em] leading-[1.2] mb-4 group-hover:text-white transition-colors"
-                            style={{ fontFamily: ed.font.display }}
-                        >
-                            Why is the crypto market moving today?
-                        </h3>
-                        <p
-                            className={`${ed.type.dek} mb-6 max-w-[38rem]`}
-                            style={{ fontFamily: ed.font.body }}
-                        >
-                            Liquidity, Bitcoin correlation, macro narrative, and the week&apos;s
-                            verified context — written for understanding.
-                        </p>
-                        <span
-                            className="inline-flex items-center gap-2 text-[13px] tracking-wide text-[#b5a894] group-hover:text-[#ece8e1] transition-colors"
-                            style={{ fontFamily: ed.font.ui }}
-                        >
-                            Read the edition
-                            <span className="text-[#5c574f] group-hover:text-[#9c968c]" aria-hidden>
-                                →
-                            </span>
-                        </span>
-                    </Link>
-                ) : (
-                    <div className="border-t border-b border-[#1c1b19] py-10">
-                        <p
-                            className={ed.type.dek}
-                            style={{ fontFamily: ed.font.body }}
-                        >
-                            The next market edition is in progress. Check back after the next
-                            editorial publish.
-                        </p>
-                    </div>
-                )}
-            </section>
 
             {/* Asset index — editorial list, not dashboard cards */}
             <section id="assets" aria-labelledby="assets-heading">

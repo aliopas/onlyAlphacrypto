@@ -19,7 +19,6 @@ function getPageKey(pathname: string): string {
     if (pathname.startsWith('/archive')) return 'archive';
     if (pathname.startsWith('/about')) return 'about';
     if (pathname.startsWith('/contact')) return 'contact';
-    if (pathname.startsWith('/settings')) return 'settings';
     if (pathname.startsWith('/auth')) return 'auth';
     return 'other';
 }

@@ -40,7 +40,6 @@ export async function chatQuota(req: AuthRequest, res: Response, next: NextFunct
                 limit,
                 used: current - 1,
                 resetDate: new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().split('T')[0],
-                upgradeUrl: '/settings#upgrade',
             });
             return;
         }

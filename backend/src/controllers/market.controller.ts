@@ -131,7 +131,7 @@ export async function getAlphaFocus(req: Request, res: Response, next: NextFunct
 
         const today = new Date().toISOString().split('T')[0];
 
-        let focus;
+        let focus: typeof dailyAlphaFocus.$inferSelect | null = null;
         try {
             const rows = await db
                 .select()
@@ -141,10 +141,23 @@ export async function getAlphaFocus(req: Request, res: Response, next: NextFunct
                 .limit(1);
             focus = rows[0] ?? null;
         } catch (dbErr) {
-            console.error('[AlphaFocus] Query failed — stale schema or orphaned rows:', dbErr);
-            await db.delete(dailyAlphaFocus).catch(() => {});
-            res.json(null);
-            return;
+            // A failed read must never destroy the table. This path used to delete
+            // every row in daily_alpha_focus before answering null.
+            console.error('[AlphaFocus] Query failed:', dbErr);
+        }
+
+        // No pick for today yet: the last one is still the right thing to show.
+        if (!focus) {
+            try {
+                const rows = await db
+                    .select()
+                    .from(dailyAlphaFocus)
+                    .orderBy(desc(dailyAlphaFocus.selectedAt))
+                    .limit(1);
+                focus = rows[0] ?? null;
+            } catch (fallbackErr) {
+                console.error('[AlphaFocus] Fallback query failed:', fallbackErr);
+            }
         }
 
         if (!focus || !focus.masterArticleId) {
@@ -543,12 +556,61 @@ export async function getMarketMood(req: Request, res: Response, next: NextFunct
             .where(eq(dailyMarketMood.validForDate, today))
             .limit(1);
 
-        if (!mood) {
+        if (mood) {
+            await setCache(cacheKey, mood, 600);
+            res.json(mood);
+            return;
+        }
+
+        // Today's reading is written at 07:00 UTC. Before that the newest reading
+        // on record is still the honest answer; an empty panel for the first seven
+        // hours of every day is not. `stale` says the date does not match today.
+        const [previous] = await db
+            .select()
+            .from(dailyMarketMood)
+            .orderBy(desc(dailyMarketMood.validForDate))
+            .limit(1);
+
+        if (!previous) {
             res.json(null);
             return;
         }
-        await setCache(cacheKey, mood, 600);
-        res.json(mood);
+
+        const fallback = { ...previous, score: previous.finalScore, stale: true };
+        await setCache(cacheKey, fallback, 300);
+        res.json(fallback);
+    } catch (err) { next(err); }
+}
+
+/**
+ * Recent daily mood readings, newest first. The home page asks for this to show a
+ * delta against yesterday and a "last updated" time; the route did not exist, so
+ * that call answered 404 on every load.
+ */
+export async function getMarketMoodHistory(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+        const requested = parseInt(String(req.query.limit ?? '14'), 10);
+        const limit = Math.min(Number.isFinite(requested) && requested > 0 ? requested : 14, 60);
+
+        const cacheKey = `mood:history:${limit}`;
+        const cached = await getCache(cacheKey);
+        if (cached) { res.json(cached); return; }
+
+        const rows = await db
+            .select()
+            .from(dailyMarketMood)
+            .orderBy(desc(dailyMarketMood.validForDate))
+            .limit(limit);
+
+        // The client type calls the timestamp createdAt and the score finalScore.
+        const payload = rows.map((row) => ({
+            ...row,
+            score: row.finalScore,
+            createdAt: row.computedAt,
+        }));
+
+        await setCache(cacheKey, payload, 300);
+        res.json(payload);
     } catch (err) { next(err); }
 }
 
