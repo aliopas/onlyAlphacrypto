@@ -4,14 +4,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BrandMark } from '@/features/shared/components/BrandMark';
 
+/**
+ * The three sections the product has: the reading home, the live terminal, and
+ * the coverage row of tracked assets inside it. The bottom bar on phones carries
+ * exactly these, so the two navigations never drift apart.
+ */
 const LINKS = [
     { href: '/', label: 'Home', test: (p: string) => p === '/' },
     { href: '/terminal', label: 'Terminal', test: (p: string) => p.startsWith('/terminal') },
-    {
-        href: '/blog',
-        label: 'Insights',
-        test: (p: string) => p === '/blog' || p.startsWith('/blog/'),
-    },
     { href: '/terminal#coverage', label: 'Coverage', test: () => false },
 ];
 
@@ -48,13 +48,6 @@ export function TerminalNav() {
                         })}
                     </nav>
                 </div>
-
-                <Link
-                    href="/archive"
-                    className="shrink-0 rounded border border-[#2a2a2a] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#9a9a9a] transition-colors hover:border-[#444] hover:text-white"
-                >
-                    Archive
-                </Link>
             </div>
         </header>
     );
