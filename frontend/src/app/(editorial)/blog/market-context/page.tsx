@@ -263,13 +263,15 @@ function EmptyEditionState() {
     );
 }
 
-export default async function MarketContextPublicPage() {
-    // Market Context is off the site by the owner's decision (Dec 29, 2026). The
-    // editions stay in the database and the admin editor still writes them; only
-    // the public page is withdrawn, so nothing is lost if he wants it back. To
-    // restore it, delete this redirect.
-    redirect('/blog');
-
+/**
+ * The withdrawn Market Context page, kept whole so it can be restored.
+ *
+ * TypeScript does not narrow inside code that follows a `redirect()` call,
+ * because redirect() returns never and the statements below it are unreachable.
+ * That is why this lives in its own function instead of under the redirect: the
+ * body keeps its type checks, and restoring the page is one line.
+ */
+async function renderMarketContextEdition() {
     const data = await fetchPublicMarketContext();
     const snapshot = data.available ? data.snapshot : null;
     const faqItems = parseFaqItems(snapshot?.sections.faq?.content);
@@ -392,4 +394,12 @@ export default async function MarketContextPublicPage() {
             <ContinueLiveIntelligence />
         </article>
     );
+}
+
+export default async function MarketContextPublicPage() {
+    // Market Context is off the site by the owner's decision (Dec 29, 2026). The
+    // editions stay in the database and the admin editor still writes them; only
+    // the public page is withdrawn, so nothing is lost if he wants it back. To
+    // restore it, return renderMarketContextEdition() here instead of redirecting.
+    redirect('/blog');
 }
