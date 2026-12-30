@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { apiClient } from '@/features/shared/api/client';
 import { SITE_URL } from '@/lib/constants';
 import { toJsonLdScript } from '@/lib/json-ld';
