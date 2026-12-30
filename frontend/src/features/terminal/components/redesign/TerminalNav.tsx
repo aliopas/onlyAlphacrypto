@@ -6,13 +6,13 @@ import { BrandMark } from '@/features/shared/components/BrandMark';
 
 /**
  * The three sections the product has: the reading home, the live terminal, and
- * the coverage row of tracked assets inside it. The bottom bar on phones carries
- * exactly these, so the two navigations never drift apart.
+ * the scorecard of published calls. The bottom bar on phones carries exactly
+ * these, so the two navigations never drift apart.
  */
 const LINKS = [
     { href: '/', label: 'Home', test: (p: string) => p === '/' },
     { href: '/terminal', label: 'Terminal', test: (p: string) => p.startsWith('/terminal') },
-    { href: '/terminal#coverage', label: 'Coverage', test: () => false },
+    { href: '/scorecard', label: 'Scorecard', test: (p: string) => p === '/scorecard' },
 ];
 
 export function TerminalNav() {

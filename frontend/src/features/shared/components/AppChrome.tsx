@@ -22,7 +22,7 @@ function isTerminalPath(pathname: string): boolean {
 }
 
 function isReadingPath(pathname: string): boolean {
-    return pathname === '/' || isTerminalPath(pathname);
+    return pathname === '/' || isTerminalPath(pathname) || pathname === '/scorecard';
 }
 
 /**
