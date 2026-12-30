@@ -4,13 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 /**
- * Home, Terminal and Coverage — the same three sections the desktop header
+ * Home, Terminal and Scorecard — the same three sections the desktop header
  * carries. Phones get this as the bottom bar, the ops pages as the left rail.
  */
 const NAV_ITEMS = [
     { href: '/', icon: 'home', label: 'Home' },
     { href: '/terminal', icon: 'terminal', label: 'Terminal' },
-    { href: '/terminal#coverage', icon: 'grid_view', label: 'Coverage' },
+    { href: '/scorecard', icon: 'leaderboard', label: 'Scorecard' },
 ];
 
 export function Sidebar() {
